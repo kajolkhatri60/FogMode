@@ -221,3 +221,38 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+
+
+# FogMode - AWS SAM
+.aws-sam/
+.aws/
+samconfig.local.toml
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+credentials.json
+*.pem
+*.key
+
+# Frontend
+node_modules/
+dist/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# Local data and logs
+data/raw/
+*.log
