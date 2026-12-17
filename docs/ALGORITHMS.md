@@ -8,7 +8,20 @@ FogMode answers three questions a conventional delay tracker cannot answer from 
 2. **When should I act, and what can I do to save my connection?**
 3. **If I miss it, which service can I actually take next?**
 
-> **Status:** Proposed design. Historical and station-map samples inform this design. API integration, algorithms and accuracy remain subject to implementation and validation.
+> **Status:** Core provider-independent algorithms are implemented on `feat/decision-engine`; live provider wiring, empirical calibration and accuracy validation remain outstanding.
+
+## Implemented module map
+
+| Capability | Module | Current boundary |
+|---|---|---|
+| Interval risk assessment | `backend/risk_engine/assessment.py` | Requires dated timezone-aware arrival/departure; deliberately returns no probability without a validated model |
+| Alert decision policy | `backend/risk_engine/alerts.py` | Pure decision helper; persistence, idempotency and SNS outbox belong in Member 1's adapters |
+| Transfer estimate and deadlines | `backend/services/decisions.py` | Profile factors and base margins are provisional policy defaults, not measured station data |
+| Dijkstra station route | `backend/navigation/dijkstra.py` | Accepts an already verified directed graph; raw OSM is never treated as a routable graph |
+| Rescue ranking and dated Plan B | `backend/services/decisions.py`, `backend/services/planner.py` | Uses supplied schedule/live snapshots; no ticket or seat availability claim |
+| CSV preprocessing | `backend/railway/preprocessing.py`, `data/scripts/preprocess.py` | Preserves raw inputs and emits ignored audit/index artifacts under `data/processed/` |
+
+All modules are pure Python and have no AWS dependency. Member 1 can call these from Lambda handlers and persist input provenance, graph/data version, assessment, alert state and next evaluation time in DynamoDB. Member 3 can consume the resulting assessment and reason codes without reimplementing the logic. Numeric thresholds, profile factors and any future alert schedule must be configured and calibrated before passenger-facing operational use.
 
 ## A journey through FogMode
 
