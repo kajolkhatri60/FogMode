@@ -1,0 +1,27 @@
+{
+  "legs": [
+    {
+      "train_number": "12919",
+      "origin_start_date": "2026-12-17",
+      "from_station": "AAA",
+      "to_station": "KYN",
+      "coach": "B2"
+    },
+    {
+      "train_number": "12101",
+      "origin_start_date": "2026-12-18",
+      "from_station": "KYN",
+      "to_station": "BBB",
+      "coach": "B3"
+    }
+  ],
+  "connection_station": "KYN",
+  "passenger_profile": {
+    "mobility": "STANDARD",
+    "luggage": "HEAVY",
+    "station_familiarity": "FIRST_VISIT",
+    "party_size": 1,
+    "avoid_stairs": false
+  },
+  "data_mode": "REPLAY"
+}
