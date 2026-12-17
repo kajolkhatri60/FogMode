@@ -18,42 +18,7 @@ The core design principle is that a connection is not safe simply because the ne
 
 ## 2. High-level architecture
 
-```mermaid
-flowchart TB
-    P["Passenger PWA<br/>React + TypeScript + Leaflet"]
-    API["Amazon API Gateway"]
-    J["Journey API Lambda"]
-    EB["Amazon EventBridge<br/>Scheduled monitoring"]
-    M["Monitor Lambda<br/>Fetch and normalize train updates"]
-    RR["RailRadar API"]
-    DDB[("Amazon DynamoDB<br/>Journeys, snapshots, alerts, bookings")]
-    S3[("Amazon S3<br/>Delay statistics, station graphs")]
-    R["Decision core<br/>Risk + alert timing"]
-    N["Transfer routing<br/>Personalized travel time"]
-    C["Rescue and Plan B"]
-    SNS["Amazon SNS<br/>Connection notifications"]
-    CW["Amazon CloudWatch"]
-
-    P <-->|HTTPS JSON| API
-    API <--> J
-    J <--> DDB
-    J --> R
-    EB --> M
-    M <-->|Quota-aware requests| RR
-    M <--> DDB
-    M --> R
-    R <--> N
-    R --> C
-    N --> S3
-    R --> S3
-    C --> DDB
-    C -.->|Candidate lookup| RR
-    R --> DDB
-    R -->|Material risk transition| SNS
-    SNS -->|Confirmed subscription| Recipient["Passenger notification channel"]
-    M -.-> CW
-    J -.-> CW
-```
+![FogMode high-level system architecture](diagrams/system-architecture.png)
 
 The diagram shows logical modules, not a separate Lambda for every box. The risk, transfer and rescue modules are shared Python code executed by the journey and monitoring handlers. The PWA retrieves status via the API; SNS sends alerts through a separate confirmed notification channel.
 
@@ -76,37 +41,7 @@ The diagram shows logical modules, not a separate Lambda for every box. The risk
 
 ## 4. Connection monitoring: event-driven execution
 
-```mermaid
-sequenceDiagram
-    participant P as Passenger
-    participant A as API Lambda
-    participant D as DynamoDB
-    participant E as EventBridge
-    participant M as Monitor Lambda
-    participant T as RailRadar
-    participant R as Decision Core
-    participant S as SNS
-
-    P->>A: Register two dated train legs and transfer station
-    A->>D: Store journey and next evaluation time
-    A-->>P: Journey ID and initial assessment
-    E->>M: Scheduled monitoring tick
-    M->>D: Query due active journeys and cached snapshots
-    opt Refresh due and quota available
-        M->>T: Fetch distinct train runs
-        T-->>M: Timings, platforms, provenance, timestamps
-        M->>D: Store newer normalized snapshots
-    end
-    M->>R: Evaluate both trains and passenger transfer
-    R->>D: Persist assessment and next evaluation time
-    opt Material risk change or actionable deadline crossed
-        M->>D: Claim pending alert using idempotency key
-        M->>S: Publish alert
-        M->>D: Record publish outcome
-    end
-    P->>A: Retrieve latest journey status
-    A-->>P: Risk, reasons, freshness and recommended action
-```
+![FogMode event-driven journey monitoring sequence](diagrams/monitoring-sequence.png)
 
 Monitoring is **adaptive**: a shared scheduler checks which journeys are due, with faster refresh near a threatened interchange and slower refresh far from the station. Source refresh cadence is budget-aware and train-run snapshots are shared across passengers. A completed or cancelled journey is no longer monitored.
 
