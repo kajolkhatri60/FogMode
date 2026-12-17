@@ -1,0 +1,114 @@
+{
+  "journey_id": "j_demo_infeasible",
+  "version": 4,
+  "status": "ACTIVE",
+  "data_mode": "REPLAY",
+  "connection_station": "KYN",
+  "legs": [
+    {
+      "train_number": "12919",
+      "origin_start_date": "2026-12-17",
+      "from_station": "AAA",
+      "to_station": "KYN",
+      "coach": "B2",
+      "from_stop_sequence": 0,
+      "to_stop_sequence": 8,
+      "scheduled_departure": "2026-12-17T16:30:00Z",
+      "scheduled_arrival": "2026-12-18T04:30:00Z",
+      "interchange_snapshot": {
+        "train_number": "12919",
+        "origin_start_date": "2026-12-17",
+        "station_code": "KYN",
+        "stop_sequence": 8,
+        "scheduled_arrival": "2026-12-18T04:30:00Z",
+        "scheduled_departure": "2026-12-18T04:35:00Z",
+        "expected_arrival": "2026-12-18T05:12:00Z",
+        "expected_departure": "2026-12-18T05:17:00Z",
+        "actual_arrival": null,
+        "actual_departure": null,
+        "platform": "2",
+        "status": "RUNNING",
+        "timing_provenance": "PREDICTED",
+        "platform_provenance": "PREDICTED",
+        "source": "SCENARIO_FIXTURE",
+        "source_updated_at": "2026-12-18T04:44:00Z",
+        "fetched_at": "2026-12-18T04:45:00Z",
+        "freshness": "FRESH"
+      }
+    },
+    {
+      "train_number": "12101",
+      "origin_start_date": "2026-12-18",
+      "from_station": "KYN",
+      "to_station": "BBB",
+      "coach": "B3",
+      "from_stop_sequence": 2,
+      "to_stop_sequence": 10,
+      "scheduled_departure": "2026-12-18T05:15:00Z",
+      "scheduled_arrival": "2026-12-18T08:00:00Z",
+      "interchange_snapshot": {
+        "train_number": "12101",
+        "origin_start_date": "2026-12-18",
+        "station_code": "KYN",
+        "stop_sequence": 2,
+        "scheduled_arrival": "2026-12-18T05:10:00Z",
+        "scheduled_departure": "2026-12-18T05:15:00Z",
+        "expected_arrival": "2026-12-18T05:10:00Z",
+        "expected_departure": "2026-12-18T05:15:00Z",
+        "actual_arrival": null,
+        "actual_departure": null,
+        "platform": "7",
+        "status": "RUNNING",
+        "timing_provenance": "PREDICTED",
+        "platform_provenance": "PREDICTED",
+        "source": "SCENARIO_FIXTURE",
+        "source_updated_at": "2026-12-18T04:44:00Z",
+        "fetched_at": "2026-12-18T04:45:00Z",
+        "freshness": "FRESH"
+      }
+    }
+  ],
+  "passenger_profile": {
+    "mobility": "STANDARD",
+    "luggage": "HEAVY",
+    "station_familiarity": "FIRST_VISIT",
+    "party_size": 1,
+    "avoid_stairs": false
+  },
+  "created_at": "2026-12-18T04:00:00Z",
+  "updated_at": "2026-12-18T04:45:00Z",
+  "assessment": {
+    "assessment_id": "a_demo_infeasible",
+    "evaluated_at": "2026-12-18T04:45:00Z",
+    "method": "INTERVAL",
+    "risk_level": "LIKELY_INFEASIBLE",
+    "miss_probability": null,
+    "evidence_quality": "LIMITED",
+    "inbound_arrival": "2026-12-18T05:12:00Z",
+    "outbound_departure": "2026-12-18T05:15:00Z",
+    "available_seconds": 180,
+    "transfer": {
+      "estimate_seconds": 660,
+      "min_seconds": 540,
+      "max_seconds": 840,
+      "basis": "GUIDED",
+      "route_id": "route_demo_01"
+    },
+    "buffer_seconds": -480,
+    "buffer_range_seconds": {
+      "min": -1140,
+      "max": -240
+    },
+    "latest_feasible_arrival": "2026-12-18T05:04:00Z",
+    "conservative_latest_arrival": "2026-12-18T05:01:00Z",
+    "reasons": [
+      {
+        "code": "NO_FEASIBLE_TRANSFER",
+        "message": "The estimated transfer cannot be completed in time."
+      }
+    ],
+    "recommended_action": "CHECK_PLAN_B"
+  },
+  "next_evaluation_at": "2026-12-18T04:47:00Z",
+  "latest_alert": null
+}
