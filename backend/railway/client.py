@@ -138,13 +138,23 @@ class RailRadarClient:
 
         return payload["data"]
 
-    def get_live_train(self, train_number: str) -> dict[str, Any]:
+    def get_live_train(
+        self,
+        train_number: str,
+        start_date: date | None = None,
+    ) -> dict[str, Any]:
         if not isinstance(train_number, str) or not re.fullmatch(
             r"[0-9]{1,10}", train_number
         ):
             raise ValueError("Invalid train number")
 
-        return self._get(f"/v1/trains/{train_number}/live")
+        params: dict[str, str] | None = None
+        if start_date is not None:
+            if type(start_date) is not date:
+                raise ValueError("Start date must be a date object")
+            params = {"date": start_date.isoformat()}
+
+        return self._get(f"/v1/trains/{train_number}/live", params=params)
 
     def search_trains(
         self,

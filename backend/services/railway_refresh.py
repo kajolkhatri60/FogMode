@@ -1,5 +1,6 @@
 """Coordinate shared railway evidence retrieval and refresh."""
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -116,6 +117,9 @@ def normalize_train_run(
         )
 
     return tuple(snapshots)
+
+
+logger = logging.getLogger(__name__)
 
 
 class RailwayRefreshService:
@@ -262,7 +266,8 @@ class RailwayRefreshService:
 
         try:
             payload = self.client.get_live_train(
-                run.train_number
+                run.train_number,
+                start_date=run.origin_start_date,
             )
 
             fetched_at = self.clock()
@@ -285,6 +290,16 @@ class RailwayRefreshService:
                 900
                 if error.code == RailwayErrorCode.RATE_LIMITED
                 else 120
+            )
+
+            logger.warning(
+                "railway_refresh_provider_error run_key=%s train_number=%s origin_start_date=%s error_code=%s status_code=%s retry_seconds=%s",
+                run.run_key,
+                run.train_number,
+                run.origin_start_date.isoformat(),
+                error.code.value,
+                error.status_code,
+                retry_seconds,
             )
 
             if error.code == RailwayErrorCode.RATE_LIMITED:

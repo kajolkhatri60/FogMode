@@ -249,3 +249,28 @@ def test_client_does_not_close_external_connection():
         client.close()
 
         assert not http_client.is_closed
+
+
+def test_get_live_train_passes_optional_start_date(mock_client):
+    from datetime import date, datetime
+
+    seen_urls: list[str] = []
+
+    def handler(request):
+        seen_urls.append(str(request.url))
+        return httpx.Response(
+            200,
+            json={"success": True, "data": {"trainNumber": "12919"}},
+        )
+
+    client = mock_client(handler)
+
+    assert client.get_live_train("12919")["trainNumber"] == "12919"
+    assert client.get_live_train("12919", start_date=date(2026, 12, 17))["trainNumber"] == "12919"
+
+    assert seen_urls[0].endswith("/v1/trains/12919/live")
+    assert "date=2026-12-17" in seen_urls[1]
+
+    for bad_date in ("2026-12-17", datetime(2026, 12, 17, 0, 0), 20261217):
+        with pytest.raises(ValueError):
+            client.get_live_train("12919", start_date=bad_date)  # type: ignore[arg-type]
