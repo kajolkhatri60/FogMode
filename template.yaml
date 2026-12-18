@@ -34,6 +34,22 @@ Parameters:
     Default: fogmode-activity
     Description: DynamoDB table for shared quota ledger and activity records.
 
+  LiveEnabled:
+    Type: String
+    Default: 'false'
+    AllowedValues:
+      - 'true'
+      - 'false'
+    Description: Enable quota-guarded LIVE railway refresh when secret is configured.
+
+  RailRadarSecretArn:
+    Type: String
+    Default: ''
+    Description: Optional Secrets Manager ARN holding the RailRadar API key.
+
+Conditions:
+  HasRailRadarSecret: !Not [!Equals [!Ref RailRadarSecretArn, '']]
+
 Resources:
 
   JourneyHttpApi:
@@ -101,7 +117,11 @@ Resources:
       Environment:
         Variables:
           JOURNEY_TABLE_NAME: !Ref JourneyTableName
+          TRAIN_CACHE_TABLE_NAME: !Ref TrainCacheTableName
+          ACTIVITY_TABLE_NAME: !Ref ActivityTableName
           FOGMODE_REPLAY_ENABLED: !Ref ReplayEnabled
+          FOGMODE_LIVE_ENABLED: !Ref LiveEnabled
+          RAILRADAR_API_KEY_SECRET_ARN: !Ref RailRadarSecretArn
 
       Policies:
         - Version: '2012-10-17'
@@ -113,6 +133,28 @@ Resources:
                 - dynamodb:PutItem
                 - dynamodb:UpdateItem
               Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${JourneyTableName}'
+            - Sid: TrainCacheTableAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TrainCacheTableName}'
+            - Sid: ActivityTableAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ActivityTableName}'
+            - !If
+              - HasRailRadarSecret
+              - Sid: RailRadarSecretRead
+                Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource: !Ref RailRadarSecretArn
+              - !Ref AWS::NoValue
 
       Events:
 
