@@ -10,6 +10,8 @@
 | `export.geojson` | Raw Kalyan OSM evidence for manual graph construction | Disconnected features; not a safe routable graph; OSM attribution/ODbL apply |
 | `station_validation.csv` | Candidate station identity QA | Many records have blank codes or are not physically connected; not authoritative nationwide station lookup |
 
-Run preprocessing from the repository root with `python data/scripts/preprocess.py`. Its output is an audit report and a conservative schedule index. It also computes descriptive reported-delay changes between successive stops for the one historical train; these are proxies, not a calibrated uncertainty distribution, and the report explicitly prohibits using total delay as extra live ETA delay. It deliberately does not create a calibrated missed-connection probability or infer walking links from the GeoJSON.
+Run preprocessing from the repository root with `python data/scripts/preprocess.py`. Its output is an audit report, compressed ordered-stop index (`schedule_stops.jsonl.gz`), and candidate KYN graph (`station_KYN_graph.json`). It also computes descriptive reported-delay changes between successive stops for the one historical train; exact duplicates and ambiguous stop keys are excluded from these summaries. The values are proxies, not calibrated uncertainty distributions, and the report prohibits adding historical total delay to a live ETA. No calibrated missed-connection probability is produced.
+
+The KYN graph output is deliberately `UNVERIFIED`: OSM geometry is converted into candidate edges, but platforms are not connected to paths without evidence and no edge is enabled for routing until reviewed. Dijkstra can load the graph format, but currently returns no passenger route from this asset. Physical station validation is still required.
 
 For real-time journeys, the live adapter should supply normalized, dated observations. Schedule rows are fallback candidates only and must be labelled `TIMETABLE`.

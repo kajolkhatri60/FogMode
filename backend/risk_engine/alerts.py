@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from backend.models.decision import RiskAssessment
+from backend.models.assessment import Assessment
 
 
 @dataclass(frozen=True)
@@ -14,11 +14,11 @@ class AlertDecision:
     alert_key: str | None
 
 
-def evaluate_alert(assessment: RiskAssessment, *, previous_state: str | None = None,
+def evaluate_alert(assessment: Assessment, *, previous_state: str | None = None,
                    latest_safe_decision: datetime | None = None, now: datetime | None = None,
                    last_alert_at: datetime | None = None, cooldown_minutes: int = 15,
                    platform_changed: bool = False) -> AlertDecision:
-    state = assessment.status
+    state = assessment.risk_level.value if hasattr(assessment.risk_level, "value") else assessment.risk_level
     if state == "UNKNOWN":
         return AlertDecision(False, state, "Evidence is insufficient for a risk alert.", None)
     if previous_state == state and not platform_changed:

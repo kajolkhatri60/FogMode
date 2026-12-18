@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import heapq
+import math
 from dataclasses import dataclass
 
 
@@ -10,8 +11,14 @@ class Edge:
     minutes: float
     distance_m: float = 0
     mode: str = "walk"
-    accessible: bool = False
+    accessible: bool | None = None
     verified: bool = True
+
+    def __post_init__(self) -> None:
+        if not self.target or not math.isfinite(self.minutes) or self.minutes < 0:
+            raise ValueError("routing edges need a target and a finite nonnegative time")
+        if not math.isfinite(self.distance_m) or self.distance_m < 0:
+            raise ValueError("routing edge distance must be finite and nonnegative")
 
 
 @dataclass(frozen=True)
@@ -42,8 +49,6 @@ def shortest_route(graph: dict[str, list[Edge]], start: str, destination: str, *
                 path.append(prev)
             return Route(list(reversed(path)), minutes, distance)
         for edge in graph.get(node, []):
-            if edge.minutes < 0:
-                raise ValueError("Dijkstra requires nonnegative edge weights")
             if not edge.verified or (wheelchair and not edge.accessible) or (node, edge.target) in closed_edges:
                 continue
             candidate = minutes + edge.minutes

@@ -153,6 +153,7 @@ The schedule file contains 11,113 distinct train-number strings, 8,151 distinct 
 - Group by train and ordered stop sequence; distinguish passes and valid boarding stops when evidence permits.
 - Interpret midnight time fields carefully: a source/destination placeholder such as 00:00 is not automatically a real arrival. Resolve service-day offsets before timestamp conversion. If unresolved, do not produce a confirmed itinerary.
 - Resolve current schedules and operating days from the dated provider search where available. Build a station departure index and join feasible inbound/outbound legs at an eligible interchange; use each route's transfer requirement.
+- The decision-engine preprocessing command writes a compressed ordered-stop candidate index. Non-numeric stop sequences are quarantined; requested boarding date is converted to train `origin_start_date` using inferred overnight offsets. The result remains timetable-only and does not validate service days.
 - Label timetable-only candidates as scheduled/unverified, not running or ticket-confirmed. Offline fallback may provide no verified candidate rather than invent one.
 
 Railway edges connect railway infrastructure, not safe walkable passenger paths. They must never be converted into platform-crossing instructions.
@@ -192,6 +193,8 @@ out geom;
 ```
 
 Raw map → station-specific graph → verify walkable connections/levels → compute route weights → versioned S3 graph. Use OSM object identities and validated connections; don't join intersecting geometries automatically, especially across different levels. Add missing links only after verification. No verified elevator exists in this extract; do not promise a wheelchair route without evidence. Route to a verified platform access point if coach stopping coordinates are unknown. If no route is verified, expose NO_ROUTE / UNKNOWN and show station instructions where available.
+
+The current preprocessing output is a **candidate graph**, not a verified graph: OSM line geometry is converted into directed segment edges, but all edge `verified` flags remain false, no platform-to-path connectors are inferred, and Dijkstra returns no passenger route until a reviewer validates edges and station access. The generated asset preserves OSM attribution, level/layer tags, unknown accessibility, and provisional walking-speed weights. Physical station inspection or trusted station plans are required before changing verification status.
 
 Coach sequence alone does not reveal physical stopping coordinates. Browser GPS is not reliable indoor positioning; voice guidance should follow the verified path using manual landmark/checkpoint confirmation until real positioning is validated.
 

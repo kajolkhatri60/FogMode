@@ -1,45 +1,140 @@
+"""Dated, risk-aware timetable joins returning the shared API response model."""
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from uuid import uuid4
 
+from backend.models.assessment import (Assessment, AssessmentMethod, AssessmentReason,
+    EvidenceQuality, RecommendedAction, RiskLevel, TransferBasis)
 from backend.models.decision import TimeRange
+from backend.models.journey import (DataMode, EvidenceMode, JourneyLeg,
+    JourneySearchCandidate, JourneySearchResponse)
+from backend.models.railway import TrainSnapshot
+from backend.risk_engine.assessment import assess_snapshots
+from backend.railway.timetable_index import ScheduleLeg
+from backend.railway.timetable_index import IST, TimetableIndex
 
 
-@dataclass(frozen=True)
-class ScheduledLeg:
-    train_number: str
-    from_station: str
-    to_station: str
-    departure: datetime
-    arrival: datetime
-    source: str = "TIMETABLE"
-
-
-def plan_connections(legs: list[ScheduledLeg], *, origin: str, destination: str,
-                     earliest_departure: datetime, transfer_for_station: dict[str, TimeRange],
-                     maximum_legs: int = 2, limit: int = 10) -> list[list[ScheduledLeg]]:
-    """Find dated feasible paths from a supplied timetable snapshot; does not claim ticket validity."""
-    outgoing: dict[str, list[ScheduledLeg]] = {}
+def plan_connections(
+    legs: list[ScheduleLeg], *, origin: str, destination: str, earliest_departure: datetime,
+    transfer_for_station: dict[str, TimeRange | None], now: datetime | None = None,
+    maximum_legs: int = 2, limit: int = 10,
+) -> list[JourneySearchCandidate]:
+    """Join dated services; unknown transfer duration remains UNKNOWN, never zero minutes."""
+    if earliest_departure.tzinfo is None or earliest_departure.utcoffset() is None:
+        raise ValueError("earliest_departure must be timezone-aware")
+    if maximum_legs < 1 or limit < 1:
+        return []
+    maximum_legs = min(maximum_legs, 2)  # API v1 models exactly two legs.
+    now = now or datetime.now(earliest_departure.tzinfo)
+    if now.tzinfo is None or now.utcoffset() is None:
+        raise ValueError("now must be timezone-aware")
+    outgoing: dict[str, list[ScheduleLeg]] = {}
     for leg in legs:
-        if leg.arrival < leg.departure:
+        dep, arr = leg.scheduled_departure, leg.scheduled_arrival
+        if dep is None or arr is None or arr <= dep:
             continue
         outgoing.setdefault(leg.from_station, []).append(leg)
     for rows in outgoing.values():
-        rows.sort(key=lambda x: x.departure)
-    found: list[list[ScheduledLeg]] = []
-    def search(station: str, ready: datetime, path: list[ScheduledLeg], seen: set[str]) -> None:
+        rows.sort(key=lambda row: row.scheduled_departure)
+
+    results: list[JourneySearchCandidate] = []
+
+    def visit(station: str, ready: datetime, path: list[ScheduleLeg], run_keys: set[str], visited: set[str]) -> None:
         if station == destination and path:
-            found.append(path)
+            connection_station = path[-2].to_station if len(path) > 1 else None
+            transfer = transfer_for_station.get(connection_station) if connection_station else None
+            assessment = _assess_path(path, connection_station, transfer, now)
+            api_legs = _api_legs(path, connection_station)
+            results.append(JourneySearchCandidate(legs=api_legs, connection_station=connection_station,
+                assessment=assessment, destination_arrival=path[-1].scheduled_arrival, ticket_availability="UNKNOWN"))
             return
         if len(path) >= maximum_legs:
             return
         for leg in outgoing.get(station, []):
-            if leg.departure < ready or leg.train_number in seen:
+            run_key = f"{leg.train_number}#{leg.origin_start_date.isoformat()}"
+            if run_key in run_keys or leg.to_station in visited:
                 continue
-            search(leg.to_station, leg.arrival + timedelta(minutes=transfer_for_station.get(leg.to_station, TimeRange(0, 0)).high_minutes),
-                   path + [leg], seen | {leg.train_number})
-    search(origin, earliest_departure, [], set())
-    found.sort(key=lambda p: (p[-1].arrival, len(p)))
-    return found[:limit]
+            if leg.scheduled_departure < ready:
+                continue
+            if path:
+                interchange = path[-1].to_station
+                transfer = transfer_for_station.get(interchange)
+                if transfer is None:
+                    # Keep a possible itinerary visible, but its API assessment is UNKNOWN.
+                    if leg.scheduled_departure <= path[-1].scheduled_arrival:
+                        continue
+                elif leg.scheduled_departure < path[-1].scheduled_arrival + timedelta(minutes=transfer.high_minutes):
+                    continue
+            visit(leg.to_station, leg.scheduled_arrival, path + [leg], run_keys | {run_key}, visited | {leg.to_station})
 
+    visit(origin, earliest_departure, [], set(), {origin})
+    rank = {"NORMAL": 0, "CAUTION": 1, "HIGH_RISK": 2, "UNKNOWN": 3, "LIKELY_INFEASIBLE": 4}
+    results.sort(key=lambda candidate: (rank[candidate.assessment.risk_level], candidate.destination_arrival, len(candidate.legs)))
+    return results[:limit]
+
+
+def plan_from_timetable(index: TimetableIndex, *, origin: str, destination: str, boarding_date: date,
+                        earliest_departure: datetime, transfer_for_station: dict[str, TimeRange | None],
+                        now: datetime | None = None, limit: int = 10,
+                        onward_services_per_hub: int = 20) -> JourneySearchResponse:
+    """Run India timetable index through the two-leg planner and return API response envelope.
+
+    Every result is a schedule candidate: operating days, live running and ticket availability remain
+    unverified. Unknown interchange duration yields an UNKNOWN assessment rather than zero transfer.
+    """
+    candidates: list[JourneySearchCandidate] = []
+    seen: set[tuple[str, str, str, str, str]] = set()
+    for inbound in index.search_from(origin, boarding_date):
+        hub = inbound.to_station
+        if hub == destination or hub == origin:
+            continue
+        connection_date = inbound.scheduled_arrival.astimezone(IST).date()
+        for outbound in index.search(hub, destination, connection_date, limit=onward_services_per_hub):
+            key = (inbound.train_number, inbound.origin_start_date.isoformat(), hub,
+                   outbound.train_number, outbound.origin_start_date.isoformat())
+            if key in seen:
+                continue
+            seen.add(key)
+            candidates.extend(plan_connections([inbound, outbound], origin=origin, destination=destination,
+                earliest_departure=earliest_departure, transfer_for_station=transfer_for_station,
+                now=now, maximum_legs=2, limit=1))
+    rank = {"NORMAL": 0, "CAUTION": 1, "HIGH_RISK": 2, "UNKNOWN": 3, "LIKELY_INFEASIBLE": 4}
+    candidates.sort(key=lambda c: (rank[c.assessment.risk_level], c.destination_arrival,
+                                   c.legs[0].train_number, c.legs[1].train_number))
+    return JourneySearchResponse(items=candidates[:limit], data_mode=DataMode.CACHED, next_cursor=None)
+
+
+def _snapshot_from_dict(raw: dict) -> TrainSnapshot:
+    return TrainSnapshot.model_validate(raw)
+
+
+def _api_legs(path: list[ScheduleLeg], connection_station: str | None) -> list[JourneyLeg]:
+    output = []
+    for index, leg in enumerate(path):
+        if connection_station and len(path) == 2:
+            snapshot = leg.to_snapshot if index == 0 else leg.from_snapshot
+            interchange = _snapshot_from_dict(snapshot)
+        else:
+            interchange = None
+        output.append(JourneyLeg(train_number=leg.train_number, origin_start_date=leg.origin_start_date,
+            from_station=leg.from_station, to_station=leg.to_station,
+            from_stop_sequence=leg.from_stop_sequence, to_stop_sequence=leg.to_stop_sequence,
+            scheduled_departure=leg.scheduled_departure, scheduled_arrival=leg.scheduled_arrival,
+            interchange_snapshot=interchange))
+    return output
+
+
+def _assess_path(path: list[ScheduleLeg], connection_station: str | None,
+                 transfer: TimeRange | None, now: datetime):
+    if connection_station is None:
+        # Direct service has no transfer to assess; the contract still requires an assessment.
+        return Assessment(assessment_id=str(uuid4()), evaluated_at=now,
+            method=AssessmentMethod.INSUFFICIENT_DATA, risk_level=RiskLevel.UNKNOWN,
+            evidence_quality=EvidenceQuality.LIMITED, reasons=[AssessmentReason(code="DIRECT_SERVICE",
+                message="This is a timetable candidate; live running and ticket availability are unverified.")],
+            recommended_action=RecommendedAction.VERIFY_INFORMATION)
+    inbound = _snapshot_from_dict(path[-2].to_snapshot)
+    outbound = _snapshot_from_dict(path[-1].from_snapshot)
+    return assess_snapshots(inbound, outbound, transfer=transfer, now=now, data_mode=EvidenceMode.TIMETABLE,
+        transfer_basis=TransferBasis.FALLBACK if transfer else TransferBasis.UNKNOWN)
