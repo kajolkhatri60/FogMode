@@ -430,3 +430,34 @@ def test_normalized_snapshot_json_round_trip(provider_payload):
     )
 
     assert original == restored
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected_message"),
+    [
+        ({"trainNumber": "12919", "startDate": "2026-12-17"}, "Invalid train route."),
+        ({"trainNumber": "12919", "startDate": "2026-12-17", "route": []}, "No usable train observations."),
+        (
+            {
+                "trainNumber": "12919",
+                "startDate": "2026-12-18",
+                "route": [{"stationCode": "KYN", "sequence": 8, "isHalt": True}],
+            },
+            "No usable train observations.",
+        ),
+    ],
+)
+def test_normalize_train_run_rejects_unusable_payloads(payload, expected_message) -> None:
+    from datetime import UTC, date, datetime
+
+    from backend.railway.normalizer import TrainRunIdentity
+    from backend.services.railway_refresh import normalize_train_run
+
+    run = TrainRunIdentity(train_number="12919", origin_start_date=date(2026, 12, 17))
+    fetched_at = datetime(2026, 12, 18, 8, 32, 47, tzinfo=UTC)
+
+    with pytest.raises(RailwayProviderError) as exc:
+        normalize_train_run(payload, run, fetched_at)
+
+    assert exc.value.code == RailwayErrorCode.INVALID_RESPONSE
+    assert str(exc.value) == expected_message
