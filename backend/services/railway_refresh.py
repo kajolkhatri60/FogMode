@@ -294,7 +294,7 @@ class RailwayRefreshService:
 
             logger.warning(
                 "railway_refresh_provider_error run_key=%s train_number=%s origin_start_date=%s error_code=%s status_code=%s retry_seconds=%s",
-                run.run_key,
+                f"{run.train_number}:{run.origin_start_date.isoformat()}",
                 run.train_number,
                 run.origin_start_date.isoformat(),
                 error.code.value,
