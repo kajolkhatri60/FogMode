@@ -20,6 +20,8 @@ def test_load_railradar_api_key_missing_arn(monkeypatch) -> None:
 
 def test_load_railradar_api_key_raw_string(monkeypatch) -> None:
     monkeypatch.setenv("RAILRADAR_API_KEY_SECRET_ARN", "arn:aws:secretsmanager:ap-southeast-2:123:secret:rr")
+    monkeypatch.setenv("RAILRADAR_QUOTA_PERIOD_START", "2026-12-01T00:00:00+00:00")
+    monkeypatch.setenv("RAILRADAR_QUOTA_PERIOD_END", "2027-01-01T00:00:00+00:00")
     client = MagicMock()
     client.get_secret_value.return_value = {"SecretString": "  rr_live_token  "}
 
@@ -78,6 +80,8 @@ def test_build_refresh_service_wires_dependencies(monkeypatch) -> None:
     monkeypatch.setenv("TRAIN_CACHE_TABLE_NAME", "fogmode-train-cache")
     monkeypatch.setenv("ACTIVITY_TABLE_NAME", "fogmode-activity")
     monkeypatch.setenv("RAILRADAR_API_KEY_SECRET_ARN", "arn:aws:secretsmanager:ap-southeast-2:123:secret:rr")
+    monkeypatch.setenv("RAILRADAR_QUOTA_PERIOD_START", "2026-12-01T00:00:00+00:00")
+    monkeypatch.setenv("RAILRADAR_QUOTA_PERIOD_END", "2027-01-01T00:00:00+00:00")
 
     sm = MagicMock()
     sm.get_secret_value.return_value = {"SecretString": "rr_test_key"}
@@ -96,3 +100,14 @@ def test_build_refresh_service_wires_dependencies(monkeypatch) -> None:
     assert service.cache.table is ddb_resource.Table.return_value
     assert service.quota.table_name == "fogmode-activity"
     ddb_resource.Table.assert_called_once_with("fogmode-train-cache")
+
+
+def test_build_refresh_service_missing_quota_window_returns_none(monkeypatch) -> None:
+    monkeypatch.setenv("TRAIN_CACHE_TABLE_NAME", "fogmode-train-cache")
+    monkeypatch.setenv("ACTIVITY_TABLE_NAME", "fogmode-activity")
+    monkeypatch.setenv("RAILRADAR_API_KEY_SECRET_ARN", "arn:aws:secretsmanager:ap-southeast-2:123:secret:rr")
+    monkeypatch.delenv("RAILRADAR_QUOTA_PERIOD_START", raising=False)
+    monkeypatch.delenv("RAILRADAR_QUOTA_PERIOD_END", raising=False)
+
+    service = _build_refresh_service(MagicMock(), datetime(2026, 12, 18, 6, 0, tzinfo=UTC))
+    assert service is None

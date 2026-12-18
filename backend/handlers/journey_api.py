@@ -6,7 +6,7 @@ import json
 import logging
 import os
 import re
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
@@ -426,10 +426,26 @@ def _build_refresh_service(
     cache_repo = DynamoTrainCacheRepository(
         dynamodb_resource.Table(train_cache_table)
     )
-    quota_policy = QuotaPolicy(
-        period_start=now - timedelta(days=1),
-        period_end=now + timedelta(days=30),
-    )
+    period_start_raw = os.environ.get("RAILRADAR_QUOTA_PERIOD_START", "").strip()
+    period_end_raw = os.environ.get("RAILRADAR_QUOTA_PERIOD_END", "").strip()
+    if not period_start_raw or not period_end_raw:
+        return None
+
+    try:
+        period_start = datetime.fromisoformat(period_start_raw)
+        period_end = datetime.fromisoformat(period_end_raw)
+        period_limit = int(os.environ.get("RAILRADAR_QUOTA_PERIOD_LIMIT", "500").strip())
+        minute_limit = int(os.environ.get("RAILRADAR_QUOTA_MINUTE_LIMIT", "30").strip())
+        minimum_gap_ms = int(os.environ.get("RAILRADAR_QUOTA_MINIMUM_GAP_MS", "2100").strip())
+        quota_policy = QuotaPolicy(
+            period_start=period_start,
+            period_end=period_end,
+            period_limit=period_limit,
+            minute_limit=minute_limit,
+            minimum_gap_ms=minimum_gap_ms,
+        )
+    except (ValueError, TypeError):
+        return None
     quota_repo = DynamoQuotaRepository(
         dynamodb_client=boto3.client("dynamodb"),
         table_name=activity_table,

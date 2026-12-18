@@ -47,6 +47,31 @@ Parameters:
     Default: ''
     Description: Optional Secrets Manager ARN holding the RailRadar API key.
 
+  QuotaPeriodStart:
+    Type: String
+    Default: '2026-12-01T00:00:00Z'
+    Description: Explicit ISO-8601 UTC start of the shared RailRadar billing period.
+
+  QuotaPeriodEnd:
+    Type: String
+    Default: '2027-01-01T00:00:00Z'
+    Description: Explicit ISO-8601 UTC end of the shared RailRadar billing period.
+
+  QuotaPeriodLimit:
+    Type: String
+    Default: '500'
+    Description: Shared RailRadar billing-period reservation cap (1-500).
+
+  QuotaMinuteLimit:
+    Type: String
+    Default: '30'
+    Description: Shared RailRadar per-minute reservation cap (1-30).
+
+  QuotaMinimumGapMs:
+    Type: String
+    Default: '2100'
+    Description: Minimum distributed pacer gap in milliseconds (>=2100).
+
 Conditions:
   HasRailRadarSecret: !Not [!Equals [!Ref RailRadarSecretArn, '']]
 
@@ -122,6 +147,11 @@ Resources:
           FOGMODE_REPLAY_ENABLED: !Ref ReplayEnabled
           FOGMODE_LIVE_ENABLED: !Ref LiveEnabled
           RAILRADAR_API_KEY_SECRET_ARN: !Ref RailRadarSecretArn
+          RAILRADAR_QUOTA_PERIOD_START: !Ref QuotaPeriodStart
+          RAILRADAR_QUOTA_PERIOD_END: !Ref QuotaPeriodEnd
+          RAILRADAR_QUOTA_PERIOD_LIMIT: !Ref QuotaPeriodLimit
+          RAILRADAR_QUOTA_MINUTE_LIMIT: !Ref QuotaMinuteLimit
+          RAILRADAR_QUOTA_MINIMUM_GAP_MS: !Ref QuotaMinimumGapMs
 
       Policies:
         - Version: '2012-10-17'
