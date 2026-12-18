@@ -215,3 +215,31 @@ def test_live_missing_snapshot_raises_unavailable() -> None:
 
     with pytest.raises(JourneyDataUnavailableError):
         resolver(req, "j_test_6", now)
+
+
+def test_cold_cache_two_leg_quota_deferred_fails_closed() -> None:
+    replay = ReplayJourneyResolver(fixture_path=NORMAL_FIXTURE, enabled=True)
+    refresh = MagicMock()
+    refresh.get_evidence.side_effect = [
+        RailwayEvidence(
+            snapshot=_snapshot("12919", "KYN", date(2026, 12, 17)),
+            mode=EvidenceMode.LIVE,
+            reason="fresh",
+        ),
+        RailwayEvidence(
+            snapshot=None,
+            mode=EvidenceMode.UNAVAILABLE,
+            reason="QUOTA_DEFERRED",
+        ),
+    ]
+    resolver = CompositeJourneyResolver(
+        replay_resolver=replay,
+        refresh_service=refresh,
+        live_enabled=True,
+    )
+    now = datetime(2026, 12, 18, 8, 15, tzinfo=UTC)
+
+    with pytest.raises(JourneyDataUnavailableError):
+        resolver(_sample_request(DataMode.LIVE), "j_cold_deferred", now)
+
+    assert refresh.get_evidence.call_count == 2
