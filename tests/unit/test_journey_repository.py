@@ -1,0 +1,523 @@
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+import boto3
+import pytest
+from moto import mock_aws
+
+from backend.models.dashboard import JourneyResponse
+from backend.models.journey import JourneyStatus
+from backend.repositories.journey import (
+    DynamoJourneyRepository,
+    hash_owner_token,
+    monitor_shard,
+)
+
+NOW = int(
+    datetime(2026, 12, 18, 4, 45, tzinfo=UTC).timestamp()
+)
+
+OWNER_TOKEN = "A" * 43
+OTHER_TOKEN = "B" * 43
+
+
+@pytest.fixture
+def table():
+    with mock_aws():
+        dynamodb = boto3.resource(
+            "dynamodb",
+            region_name="ap-southeast-2",
+        )
+
+        yield dynamodb.create_table(
+            TableName="fogmode-journeys-test",
+            KeySchema=[
+                {
+                    "AttributeName": "journey_id",
+                    "KeyType": "HASH",
+                }
+            ],
+            AttributeDefinitions=[
+                {
+                    "AttributeName": "journey_id",
+                    "AttributeType": "S",
+                },
+                {
+                    "AttributeName": "monitor_pk",
+                    "AttributeType": "S",
+                },
+                {
+                    "AttributeName": "monitor_due_at",
+                    "AttributeType": "N",
+                },
+            ],
+            GlobalSecondaryIndexes=[
+                {
+                    "IndexName": "DueIndex",
+                    "KeySchema": [
+                        {
+                            "AttributeName": "monitor_pk",
+                            "KeyType": "HASH",
+                        },
+                        {
+                            "AttributeName": "monitor_due_at",
+                            "KeyType": "RANGE",
+                        },
+                    ],
+                    "Projection": {
+                        "ProjectionType": "KEYS_ONLY",
+                    },
+                }
+            ],
+            BillingMode="PAY_PER_REQUEST",
+        )
+
+
+@pytest.fixture
+def repository(table):
+    return DynamoJourneyRepository(table)
+
+
+@pytest.fixture
+def journey():
+    path = Path("data/scenarios/journey_normal.json")
+
+    payload = json.loads(path.read_text())
+
+    payload.update({
+        "journey_id": "j_test_001",
+        "version": 1,
+        "status": "ACTIVE",
+        "next_evaluation_at": (
+            "2026-12-18T04:46:00Z"
+        ),
+    })
+
+    return JourneyResponse.model_validate(payload)
+
+
+def create(repository, journey, due=NOW, until=NOW + 3600):
+    return repository.create(
+        journey,
+        OWNER_TOKEN,
+        monitor_due_at=due,
+        monitor_until_epoch=until,
+        now_epoch=NOW,
+    )
+
+
+def get_item(table, journey):
+    return table.get_item(
+        Key={"journey_id": journey.journey_id},
+        ConsistentRead=True,
+    ).get("Item")
+
+
+def make_update(lease, **changes):
+    updates = {
+        "version": lease.journey.version + 1,
+    }
+
+    updates.update(changes)
+
+    return lease.journey.model_copy(update=updates)
+
+
+def test_owner_token_is_hashed():
+    digest = hash_owner_token(OWNER_TOKEN)
+
+    assert digest.startswith("sha256:")
+    assert len(digest) == 71
+    assert OWNER_TOKEN not in digest
+
+
+@pytest.mark.parametrize(
+    "token",
+    ["", "short", "invalid token", None],
+)
+def test_invalid_owner_token(token):
+    with pytest.raises(ValueError):
+        hash_owner_token(token)
+
+
+def test_sharding_is_deterministic():
+    first = monitor_shard("j_test_001")
+
+    assert first == monitor_shard("j_test_001")
+
+    assert first in {
+        "ACTIVE#00",
+        "ACTIVE#01",
+        "ACTIVE#02",
+        "ACTIVE#03",
+    }
+
+
+def test_create_and_retrieve_journey(repository, journey):
+    assert create(repository, journey)
+
+    loaded = repository.get_owned(
+        journey.journey_id,
+        OWNER_TOKEN,
+        NOW,
+    )
+
+    assert loaded == journey
+
+
+def test_raw_owner_token_not_stored(
+    repository, table, journey
+):
+    assert create(repository, journey)
+
+    item = get_item(table, journey)
+
+    assert item["owner_hash"] == hash_owner_token(
+        OWNER_TOKEN
+    )
+
+    assert OWNER_TOKEN not in str(item)
+
+
+def test_private_metadata_not_exposed(repository, journey):
+    assert create(repository, journey)
+
+    loaded = repository.get_owned(
+        journey.journey_id,
+        OWNER_TOKEN,
+        NOW,
+    )
+
+    public = loaded.model_dump()
+
+    assert "owner_hash" not in public
+    assert "monitor_pk" not in public
+    assert "lease_id" not in public
+
+
+def test_unauthorized_journey_read(repository, journey):
+    assert create(repository, journey)
+
+    assert repository.get_owned(
+        journey.journey_id,
+        OTHER_TOKEN,
+        NOW,
+    ) is None
+
+
+def test_missing_journey(repository):
+    assert repository.get_owned(
+        "not-found",
+        OWNER_TOKEN,
+        NOW,
+    ) is None
+
+
+def test_duplicate_creation_rejected(repository, journey):
+    assert create(repository, journey)
+    assert not create(repository, journey)
+
+
+def test_new_journey_version_must_be_one(repository, journey):
+    invalid = journey.model_copy(update={"version": 2})
+
+    with pytest.raises(ValueError, match="version"):
+        create(repository, invalid)
+
+
+def test_new_journey_must_be_active(repository, journey):
+    invalid = journey.model_copy(
+        update={"status": JourneyStatus.CANCELLED}
+    )
+
+    with pytest.raises(ValueError, match="active"):
+        create(repository, invalid)
+
+
+def test_invalid_monitoring_window(repository, journey):
+    with pytest.raises(ValueError, match="monitoring window"):
+        create(
+            repository,
+            journey,
+            due=NOW + 3600,
+            until=NOW + 3600,
+        )
+
+
+def test_find_due_journey(repository, journey):
+    assert create(repository, journey)
+
+    shard = int(
+        monitor_shard(journey.journey_id).split("#")[1]
+    )
+
+    page = repository.query_due_page(shard, NOW)
+
+    assert journey.journey_id in page.journey_ids
+
+
+def test_future_journey_not_due(repository, journey):
+    assert create(
+        repository,
+        journey,
+        due=NOW + 60,
+    )
+
+    shard = int(
+        monitor_shard(journey.journey_id).split("#")[1]
+    )
+
+    page = repository.query_due_page(shard, NOW)
+
+    assert page.journey_ids == ()
+
+
+def test_first_monitoring_claim(repository, journey):
+    assert create(repository, journey)
+
+    lease = repository.claim_due(
+        journey.journey_id, NOW
+    )
+
+    assert lease is not None
+    assert lease.journey.version == 1
+    assert lease.expires_at_epoch == NOW + 45
+
+
+def test_duplicate_monitoring_claim(repository, journey):
+    assert create(repository, journey)
+
+    assert repository.claim_due(
+        journey.journey_id, NOW
+    ) is not None
+
+    assert repository.claim_due(
+        journey.journey_id, NOW + 1
+    ) is None
+
+
+def test_expired_monitoring_lease_reclaimed(
+    repository, journey
+):
+    assert create(repository, journey)
+
+    first = repository.claim_due(
+        journey.journey_id, NOW
+    )
+
+    second = repository.claim_due(
+        journey.journey_id, NOW + 45
+    )
+
+    assert second is not None
+    assert first.lease_id != second.lease_id
+
+
+def test_monitoring_commit_increments_version(
+    repository, journey
+):
+    assert create(repository, journey)
+
+    lease = repository.claim_due(
+        journey.journey_id, NOW
+    )
+
+    updated = make_update(lease)
+
+    assert repository.complete_monitor(
+        lease,
+        updated,
+        NOW + 1,
+        next_due_epoch=NOW + 60,
+    )
+
+    loaded = repository.get_owned(
+        journey.journey_id,
+        OWNER_TOKEN,
+        NOW + 2,
+    )
+
+    assert loaded.version == 2
+
+    assert repository.claim_due(
+        journey.journey_id,
+        NOW + 59,
+    ) is None
+
+
+def test_cancel_requires_correct_owner(repository, journey):
+    assert create(repository, journey)
+
+    assert repository.cancel(
+        journey.journey_id,
+        OTHER_TOKEN,
+        1,
+        NOW + 1,
+    ) is None
+
+
+def test_cancel_requires_correct_version(repository, journey):
+    assert create(repository, journey)
+
+    assert repository.cancel(
+        journey.journey_id,
+        OWNER_TOKEN,
+        5,
+        NOW + 1,
+    ) is None
+
+
+def test_cancellation_removes_monitoring_fields(
+    repository, table, journey
+):
+    assert create(repository, journey)
+
+    cancelled = repository.cancel(
+        journey.journey_id,
+        OWNER_TOKEN,
+        1,
+        NOW + 1,
+    )
+
+    assert cancelled.status == JourneyStatus.CANCELLED
+    assert cancelled.version == 2
+    assert cancelled.next_evaluation_at is None
+
+    item = get_item(table, journey)
+
+    assert "monitor_pk" not in item
+    assert "monitor_due_at" not in item
+    assert "ttl_epoch" in item
+
+
+def test_cancelled_journey_cannot_be_claimed(
+    repository, journey
+):
+    assert create(repository, journey)
+
+    repository.cancel(
+        journey.journey_id,
+        OWNER_TOKEN,
+        1,
+        NOW + 1,
+    )
+
+    assert repository.claim_due(
+        journey.journey_id,
+        NOW + 60,
+    ) is None
+
+
+def test_cancellation_invalidates_inflight_worker(
+    repository, journey
+):
+    assert create(repository, journey)
+
+    lease = repository.claim_due(
+        journey.journey_id, NOW
+    )
+
+    cancelled = repository.cancel(
+        journey.journey_id,
+        OWNER_TOKEN,
+        1,
+        NOW + 1,
+    )
+
+    assert cancelled is not None
+
+    assert not repository.complete_monitor(
+        lease,
+        make_update(lease),
+        NOW + 2,
+        next_due_epoch=NOW + 60,
+    )
+
+
+def test_expired_worker_cannot_commit(repository, journey):
+    assert create(repository, journey)
+
+    lease = repository.claim_due(
+        journey.journey_id, NOW
+    )
+
+    assert not repository.complete_monitor(
+        lease,
+        make_update(lease),
+        NOW + 45,
+        next_due_epoch=NOW + 60,
+    )
+
+
+def test_new_worker_fences_out_old_worker(
+    repository, journey
+):
+    assert create(repository, journey)
+
+    old = repository.claim_due(
+        journey.journey_id, NOW
+    )
+
+    new = repository.claim_due(
+        journey.journey_id, NOW + 45
+    )
+
+    assert repository.complete_monitor(
+        new,
+        make_update(new),
+        NOW + 46,
+        next_due_epoch=NOW + 120,
+    )
+
+    assert not repository.complete_monitor(
+        old,
+        make_update(old),
+        NOW + 47,
+        next_due_epoch=NOW + 120,
+    )
+
+
+def test_monitor_cannot_skip_versions(repository, journey):
+    assert create(repository, journey)
+
+    lease = repository.claim_due(
+        journey.journey_id, NOW
+    )
+
+    with pytest.raises(ValueError, match="version"):
+        repository.complete_monitor(
+            lease,
+            make_update(lease, version=5),
+            NOW + 1,
+            next_due_epoch=NOW + 60,
+        )
+
+
+def test_monitoring_expires_automatically(
+    repository, journey
+):
+    assert create(
+        repository,
+        journey,
+        until=NOW + 60,
+    )
+
+    lease = repository.claim_due(
+        journey.journey_id,
+        NOW + 60,
+    )
+
+    assert repository.finish_expired(
+        lease, NOW + 61
+    )
+
+    completed = repository.get_owned(
+        journey.journey_id,
+        OWNER_TOKEN,
+        NOW + 62,
+    )
+
+    assert completed.status == JourneyStatus.COMPLETED
+    assert completed.next_evaluation_at is None
+    assert completed.version == 2
