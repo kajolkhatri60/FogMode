@@ -122,6 +122,7 @@ class DynamoJourneyRepository:
         monitor_due_at: int,
         monitor_until_epoch: int,
         now_epoch: int,
+        request_hash: str | None = None,
     ) -> bool:
         """Create an active journey without overwriting an existing ID."""
 
@@ -141,6 +142,15 @@ class DynamoJourneyRepository:
             raise ValueError("Invalid journey monitoring window.")
 
         item = _encode_journey(journey)
+
+        if request_hash is not None:
+            original = journey.model_dump_json()
+
+            if len(original.encode("utf-8")) > 100 * 1024:
+                raise ValueError("Creation response exceeds storage limit.")
+
+            item["creation_request_hash"] = request_hash
+            item["creation_response_json"] = original
 
         item.update({
             "schema_version": 1,
@@ -207,8 +217,15 @@ class DynamoJourneyRepository:
         owner_token: str,
         expected_version: int,
         now_epoch: int,
+        terminal_status: JourneyStatus = JourneyStatus.CANCELLED,
     ) -> JourneyResponse | None:
-        """Cancel an owned journey using optimistic concurrency."""
+        """End an owned journey using optimistic concurrency."""
+
+        if terminal_status not in (
+            JourneyStatus.CANCELLED,
+            JourneyStatus.COMPLETED,
+        ):
+            raise ValueError("Invalid terminal journey status.")
 
         current = self.get_owned(
             journey_id,
@@ -250,7 +267,7 @@ class DynamoJourneyRepository:
                     "#version": "version",
                 },
                 ExpressionAttributeValues={
-                    ":cancelled": "CANCELLED",
+                    ":cancelled": terminal_status.value,
                     ":active": "ACTIVE",
                     ":one": 1,
                     ":expected": expected_version,
@@ -549,3 +566,45 @@ class DynamoJourneyRepository:
             now_epoch,
             next_due_epoch=None,
         )
+
+    def get_creation_replay(
+        self,
+        journey_id: str,
+        owner_token: str,
+        request_hash: str,
+        now_epoch: int,
+    ) -> JourneyResponse | None:
+        """Return the original response for an identical create request."""
+
+        owner_hash = hash_owner_token(owner_token)
+
+        response = self.table.get_item(
+            Key={"journey_id": journey_id},
+            ConsistentRead=True,
+        )
+
+        item = response.get("Item")
+
+        if item is None:
+            return None
+
+        if not hmac.compare_digest(
+            item.get("owner_hash", ""),
+            owner_hash,
+        ):
+            return None
+
+        ttl_epoch = item.get("ttl_epoch")
+
+        if ttl_epoch is not None and int(ttl_epoch) <= now_epoch:
+            return None
+
+        if item.get("creation_request_hash") != request_hash:
+            raise ValueError("Idempotency key reused with different input.")
+
+        original = item.get("creation_response_json")
+
+        if original is None:
+            raise ValueError("Original creation response is unavailable.")
+
+        return JourneyResponse.model_validate_json(original)
