@@ -29,6 +29,7 @@ from backend.services.journey import (
     JourneyService,
     creation_identity,
 )
+from backend.services.live_resolver import CompositeJourneyResolver
 from backend.services.replay_resolver import (
     InvalidConnectionError,
     JourneyDataUnavailableError,
@@ -385,14 +386,16 @@ def _build_service() -> JourneyService:
         / "journey_normal.json"
     )
 
-    resolver = ReplayJourneyResolver(
+    replay_resolver = ReplayJourneyResolver(
         fixture_path=fixture_path,
-        enabled=(
-            os.environ.get(
-                "FOGMODE_REPLAY_ENABLED",
-                "false",
-            ).lower() == "true"
-        ),
+        enabled=(os.environ.get("FOGMODE_REPLAY_ENABLED", "false").lower() == "true"),
+    )
+
+    # Keep LIVE fail-closed (503) until RailwayRefreshService is wired.
+    resolver = CompositeJourneyResolver(
+        replay_resolver=replay_resolver,
+        refresh_service=None,
+        live_enabled=False,
     )
 
     return JourneyService(

@@ -170,3 +170,48 @@ def test_replay_delegates_to_fixture_resolver() -> None:
     journey = resolver(_sample_request(DataMode.REPLAY), "j_test_4", now)
     assert journey.data_mode == DataMode.REPLAY
     assert journey.journey_id == "j_test_4"
+
+
+def test_live_enabled_without_refresh_service_fails_closed() -> None:
+    replay = ReplayJourneyResolver(fixture_path=NORMAL_FIXTURE, enabled=True)
+    resolver = CompositeJourneyResolver(
+        replay_resolver=replay,
+        refresh_service=None,
+        live_enabled=True,
+    )
+    now = datetime(2026, 12, 18, 5, 0, tzinfo=UTC)
+
+    with pytest.raises(JourneyDataUnavailableError):
+        resolver(_sample_request(DataMode.LIVE), "j_test_5", now)
+
+
+def test_live_missing_snapshot_raises_unavailable() -> None:
+    replay = ReplayJourneyResolver(fixture_path=NORMAL_FIXTURE, enabled=True)
+    refresh = MagicMock()
+    req = _sample_request(DataMode.LIVE)
+    leg0, leg1 = req.legs[0], req.legs[1]
+    refresh.get_evidence.side_effect = [
+        RailwayEvidence(
+            snapshot=None,
+            mode=EvidenceMode.LIVE,
+            reason="empty",
+        ),
+        RailwayEvidence(
+            snapshot=_snapshot(
+                leg1.train_number,
+                req.connection_station,
+                leg1.origin_start_date,
+            ),
+            mode=EvidenceMode.LIVE,
+            reason="fresh",
+        ),
+    ]
+    resolver = CompositeJourneyResolver(
+        replay_resolver=replay,
+        refresh_service=refresh,
+        live_enabled=True,
+    )
+    now = datetime(2026, 12, 18, 5, 0, tzinfo=UTC)
+
+    with pytest.raises(JourneyDataUnavailableError):
+        resolver(req, "j_test_6", now)
