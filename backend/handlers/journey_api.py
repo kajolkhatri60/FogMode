@@ -206,18 +206,11 @@ def handle_request(
 
     try:
         collection = path == "/v1/journeys"
-
-        match = re.fullmatch(
-            r"/v1/journeys/([A-Za-z0-9_-]{1,128})",
-            path,
-        )
-
-        if not collection and match is None:
-            raise ApiError(
-                404,
-                "NOT_FOUND",
-                "Endpoint not found.",
-            )
+        replay_route = path == "/v1/replay/scenarios"
+        rescue_match = re.fullmatch(r"/v1/journeys/([A-Za-z0-9_-]{1,128})/rescue", path)
+        match = re.fullmatch(r"/v1/journeys/([A-Za-z0-9_-]{1,128})", path)
+        if not collection and not replay_route and rescue_match is None and match is None:
+            raise ApiError(404, "NOT_FOUND", "Endpoint not found.")
 
         headers = _headers(event)
         owner_token = _owner_token(headers)
@@ -227,6 +220,54 @@ def handle_request(
 
             try:
                 creation_identity(owner_token, key)
+                if replay_route:
+                    if method != "GET":
+                        raise ApiError(405, "METHOD_NOT_ALLOWED", "Method not allowed.")
+                    qs = event.get("queryStringParameters") or {}
+                    scenario_raw = qs.get("scenario")
+                    step_raw = qs.get("step", "0")
+                    try:
+                        step_idx = int(step_raw)
+                    except (TypeError, ValueError) as error:
+                        raise ApiError(400, "INVALID_REQUEST", "step must be an integer.") from error
+                    scenarios = [s.value for s in ReplayScenarioId]
+                    if not scenario_raw:
+                        return _response(200, {"scenarios": scenarios})
+                    try:
+                        scenario_id = ReplayScenarioId(scenario_raw)
+                    except ValueError as error:
+                        raise ApiError(400, "INVALID_REQUEST", "Unknown replay scenario.") from error
+                    base_now = datetime.now(UTC)
+                    steps = build_replay_steps(scenario_id, base_now)
+                    step, assessment = evaluate_replay_step(scenario_id, step_idx, base_now)
+                    return _response(
+                        200,
+                        {
+                            "scenario": scenario_id.value,
+                            "step_index": step.step_index,
+                            "total_steps": len(steps),
+                            "label": step.label,
+                            "platform_changed": step.platform_changed,
+                            "plan_b_recommended": step.plan_b_recommended,
+                            "assessment": assessment.model_dump(mode="json"),
+                        },
+                    )
+
+                if rescue_match is not None:
+                    if method != "GET":
+                        raise ApiError(405, "METHOD_NOT_ALLOWED", "Method not allowed.")
+                    journey_id = rescue_match.group(1)
+                    journey = service.get(journey_id, owner_token)
+                    plan = build_rescue_plan(journey, now=datetime.now(UTC))
+                    payload = asdict(plan)
+                    for opt in payload["options"]:
+                        if opt["departure_at"] is not None:
+                            opt["departure_at"] = opt["departure_at"].isoformat()
+                        if opt["arrival_at"] is not None:
+                            opt["arrival_at"] = opt["arrival_at"].isoformat()
+                    payload["risk_level"] = plan.risk_level.value
+                    return _response(200, payload)
+
             except ValueError as error:
                 raise ApiError(
                     400,
@@ -378,10 +419,18 @@ def handle_request(
         )
 
 
+from dataclasses import asdict
+
 from backend.railway.client import RailRadarClient
 from backend.repositories.quota import DynamoQuotaRepository, QuotaPolicy
 from backend.repositories.train_cache import DynamoTrainCacheRepository
+from backend.services.dynamic_replay import (
+    ReplayScenarioId,
+    build_replay_steps,
+    evaluate_replay_step,
+)
 from backend.services.railway_refresh import RailwayRefreshService
+from backend.services.rescue_service import build_rescue_plan
 
 
 def _load_railradar_api_key() -> str | None:

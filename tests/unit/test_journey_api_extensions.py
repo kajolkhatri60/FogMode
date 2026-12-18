@@ -5,6 +5,8 @@ from unittest.mock import MagicMock
 from backend.handlers.journey_api import handle_request
 from backend.models.dashboard import JourneyResponse
 
+AUTH_HEADERS = {"Authorization": "Bearer fogmode-test-owner-token-1234567890"}
+
 
 def test_replay_scenarios_list_and_step() -> None:
     service = MagicMock()
@@ -13,7 +15,7 @@ def test_replay_scenarios_list_and_step() -> None:
         {
             "rawPath": "/v1/replay/scenarios",
             "requestContext": {"http": {"method": "GET"}},
-            "headers": {},
+            "headers": AUTH_HEADERS,
         },
         service=service,
     )
@@ -26,7 +28,7 @@ def test_replay_scenarios_list_and_step() -> None:
             "rawPath": "/v1/replay/scenarios",
             "queryStringParameters": {"scenario": "INFEASIBLE_PLAN_B", "step": "0"},
             "requestContext": {"http": {"method": "GET"}},
-            "headers": {},
+            "headers": AUTH_HEADERS,
         },
         service=service,
     )
@@ -47,7 +49,7 @@ def test_journey_rescue_endpoint_returns_unverified_caveat() -> None:
         {
             "rawPath": f"/v1/journeys/{journey.journey_id}/rescue",
             "requestContext": {"http": {"method": "GET"}},
-            "headers": {"x-owner-token": "tok_test"},
+            "headers": AUTH_HEADERS,
         },
         service=service,
     )
