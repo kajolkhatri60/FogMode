@@ -212,6 +212,22 @@ Resources:
             Method: PATCH
             PayloadFormatVersion: '2.0'
 
+        GetReplayScenarios:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/replay/scenarios
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+        GetJourneyRescue:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/rescue
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
       Tags:
         Project: FogMode
         Component: JourneyAPI
