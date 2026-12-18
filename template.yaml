@@ -24,6 +24,16 @@ Parameters:
     Default: http://localhost:5173
     Description: Allowed frontend origin for CORS.
 
+  TrainCacheTableName:
+    Type: String
+    Default: fogmode-train-cache
+    Description: DynamoDB table for shared dated train-run cache and leases.
+
+  ActivityTableName:
+    Type: String
+    Default: fogmode-activity
+    Description: DynamoDB table for shared quota ledger and activity records.
+
 Resources:
 
   JourneyHttpApi:
@@ -134,6 +144,50 @@ Resources:
         Project: FogMode
         Component: JourneyAPI
 
+  TrainCacheTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref TrainCacheTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: run_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: run_key
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl_epoch
+        Enabled: true
+      Tags:
+        - Key: Project
+          Value: FogMode
+        - Key: Component
+          Value: TrainCache
+
+  ActivityTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref ActivityTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: ttl_epoch
+        Enabled: true
+      Tags:
+        - Key: Project
+          Value: FogMode
+        - Key: Component
+          Value: ActivityLedger
+
 Outputs:
 
   ApiBaseUrl:
@@ -147,3 +201,11 @@ Outputs:
   JourneyTable:
     Description: Existing DynamoDB journey table.
     Value: !Ref JourneyTableName
+
+  TrainCacheTable:
+    Description: Shared DynamoDB train cache table.
+    Value: !Ref TrainCacheTable
+
+  ActivityTable:
+    Description: Shared DynamoDB activity and quota table.
+    Value: !Ref ActivityTable
