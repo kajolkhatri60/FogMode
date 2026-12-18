@@ -1,4 +1,5 @@
 import re
+from datetime import date
 from enum import StrEnum
 from typing import Any
 
@@ -144,3 +145,52 @@ class RailRadarClient:
             raise ValueError("Invalid train number")
 
         return self._get(f"/v1/trains/{train_number}/live")
+
+    def search_trains(
+        self,
+        from_station: str,
+        to_station: str,
+        travel_date: date,
+    ) -> dict[str, Any]:
+        """Search scheduled services on a specific boarding date."""
+
+        for station in (from_station, to_station):
+            if not isinstance(station, str) or not re.fullmatch(
+                r"[A-Z0-9]{1,10}", station
+            ):
+                raise ValueError("Invalid station code")
+
+        if from_station == to_station:
+            raise ValueError("Origin and destination must differ")
+
+        if type(travel_date) is not date:
+            raise ValueError("Travel date must be a date object")
+
+        return self._get(
+            f"/v1/trains/between/{from_station}/{to_station}",
+            params={
+                "date": travel_date.isoformat(),
+                "live": "false",
+            },
+        )
+
+    def get_station_coaches(
+        self,
+        train_number: str,
+        station_code: str,
+    ) -> dict[str, Any]:
+        """Get relative coach formation at a specified station."""
+
+        if not isinstance(train_number, str) or not re.fullmatch(
+            r"[0-9]{1,10}", train_number
+        ):
+            raise ValueError("Invalid train number")
+
+        if not isinstance(station_code, str) or not re.fullmatch(
+            r"[A-Z0-9]{1,10}", station_code
+        ):
+            raise ValueError("Invalid station code")
+
+        return self._get(
+            f"/v1/trains/{train_number}/coaches/{station_code}"
+        )
