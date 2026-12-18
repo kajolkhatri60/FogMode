@@ -86,13 +86,12 @@ class TransferEstimate(BaseModel):
             if self.min_seconds > self.max_seconds:
                 raise ValueError("Invalid transfer duration range")
 
-            if self.estimate_seconds is not None:
-                if not (
-                    self.min_seconds
-                    <= self.estimate_seconds
-                    <= self.max_seconds
-                ):
-                    raise ValueError("Estimate must lie within transfer range")
+            if self.estimate_seconds is not None and not (
+                self.min_seconds
+                <= self.estimate_seconds
+                <= self.max_seconds
+            ):
+                raise ValueError("Estimate must lie within transfer range")
 
         return self
 
@@ -145,9 +144,11 @@ class RiskAssessment(BaseModel):
                     "Unknown risk cannot provide a numerical probability"
                 )
 
-        if self.method == AssessmentMethod.INSUFFICIENT_DATA:
-            if self.risk_level != RiskLevel.UNKNOWN:
-                raise ValueError("Insufficient data requires unknown risk")
+        if (
+            self.method == AssessmentMethod.INSUFFICIENT_DATA
+            and self.risk_level != RiskLevel.UNKNOWN
+        ):
+            raise ValueError("Insufficient data requires unknown risk")
 
         if (
             self.available_seconds is not None
