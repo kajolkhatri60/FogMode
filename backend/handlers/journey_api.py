@@ -6,12 +6,14 @@ import json
 import logging
 import os
 import re
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 from uuid import uuid4
 
 import boto3
+from botocore.exceptions import BotoCoreError, ClientError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from backend.models.journey import (
@@ -371,11 +373,82 @@ def handle_request(
         )
 
 
+from backend.railway.client import RailRadarClient
+from backend.repositories.quota import DynamoQuotaRepository, QuotaPolicy
+from backend.repositories.train_cache import DynamoTrainCacheRepository
+from backend.services.railway_refresh import RailwayRefreshService
+
+
+def _load_railradar_api_key() -> str | None:
+    secret_arn = os.environ.get("RAILRADAR_API_KEY_SECRET_ARN", "").strip()
+    if not secret_arn:
+        return None
+
+    client = boto3.client("secretsmanager")
+    response = client.get_secret_value(SecretId=secret_arn)
+    secret_string = response.get("SecretString")
+    if not isinstance(secret_string, str) or not secret_string.strip():
+        return None
+
+    raw = secret_string.strip()
+    if raw.startswith("{"):
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError:
+            return None
+        if isinstance(parsed, dict):
+            for key in ("api_key", "railradar_api_key", "RAILRADAR_API_KEY"):
+                value = parsed.get(key)
+                if isinstance(value, str) and value.strip():
+                    return value.strip()
+        return None
+
+    return raw
+
+
+def _build_refresh_service(
+    dynamodb_resource: Any,
+    now: datetime,
+) -> RailwayRefreshService | None:
+    train_cache_table = os.environ.get("TRAIN_CACHE_TABLE_NAME", "").strip()
+    activity_table = os.environ.get("ACTIVITY_TABLE_NAME", "").strip()
+    if not train_cache_table or not activity_table:
+        return None
+
+    try:
+        api_key = _load_railradar_api_key()
+    except (BotoCoreError, ClientError, ValueError):
+        return None
+
+    if not api_key:
+        return None
+
+    cache_repo = DynamoTrainCacheRepository(
+        dynamodb_resource.Table(train_cache_table)
+    )
+    quota_policy = QuotaPolicy(
+        period_start=now - timedelta(days=1),
+        period_end=now + timedelta(days=30),
+    )
+    quota_repo = DynamoQuotaRepository(
+        dynamodb_client=boto3.client("dynamodb"),
+        table_name=activity_table,
+        policy=quota_policy,
+    )
+    railway_client = RailRadarClient(api_key=api_key)
+    return RailwayRefreshService(
+        client=railway_client,
+        cache=cache_repo,
+        quota=quota_repo,
+    )
+
+
 @lru_cache(maxsize=1)
 def _build_service() -> JourneyService:
     table_name = os.environ["JOURNEY_TABLE_NAME"]
 
-    table = boto3.resource("dynamodb").Table(table_name)
+    dynamodb_resource = boto3.resource("dynamodb")
+    table = dynamodb_resource.Table(table_name)
 
     repository = DynamoJourneyRepository(table)
 
@@ -388,20 +461,34 @@ def _build_service() -> JourneyService:
 
     replay_resolver = ReplayJourneyResolver(
         fixture_path=fixture_path,
-        enabled=(os.environ.get("FOGMODE_REPLAY_ENABLED", "false").lower() == "true"),
+        enabled=(
+            os.environ.get(
+                "FOGMODE_REPLAY_ENABLED",
+                "false",
+            ).lower()
+            == "true"
+        ),
     )
 
-    # Keep LIVE fail-closed (503) until RailwayRefreshService is wired.
+    live_requested = (
+        os.environ.get("FOGMODE_LIVE_ENABLED", "false").lower() == "true"
+    )
+    refresh_service = (
+        _build_refresh_service(dynamodb_resource, datetime.now(UTC))
+        if live_requested
+        else None
+    )
     resolver = CompositeJourneyResolver(
         replay_resolver=replay_resolver,
-        refresh_service=None,
-        live_enabled=False,
+        refresh_service=refresh_service,
+        live_enabled=live_requested and refresh_service is not None,
     )
 
     return JourneyService(
         repository=repository,
         resolver=resolver,
     )
+
 
 
 def lambda_handler(
