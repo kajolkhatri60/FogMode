@@ -122,7 +122,7 @@ def test_live_with_cached_leg_downgrades_mode_and_sets_unknown_risk() -> None:
     replay = ReplayJourneyResolver(fixture_path=NORMAL_FIXTURE, enabled=True)
     refresh = MagicMock()
     req = _sample_request(DataMode.LIVE)
-    leg0, leg1 = req.legs[0], req.legs[1]
+    leg1 = req.legs[1]
     refresh.get_evidence.side_effect = [
         RailwayEvidence(
             snapshot=_snapshot(
