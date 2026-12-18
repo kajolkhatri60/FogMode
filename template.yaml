@@ -1,0 +1,149 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Description: >
+  FogMode - serverless railway connection protection system.
+
+Parameters:
+
+  JourneyTableName:
+    Type: String
+    Default: fogmode-journeys
+    Description: Existing DynamoDB journey table.
+
+  ReplayEnabled:
+    Type: String
+    Default: 'false'
+    AllowedValues:
+      - 'true'
+      - 'false'
+    Description: Enable explicitly labelled demonstration journeys.
+
+  FrontendOrigin:
+    Type: String
+    Default: http://localhost:5173
+    Description: Allowed frontend origin for CORS.
+
+Resources:
+
+  JourneyHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+
+      DefinitionBody:
+        openapi: '3.0.1'
+        info:
+          title: FogMode Journey API
+          version: '1.0'
+        paths: {}
+
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref FrontendOrigin
+        AllowHeaders:
+          - Authorization
+          - Content-Type
+          - Idempotency-Key
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - OPTIONS
+        MaxAge: 600
+
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+
+  JourneyApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-journey-api'
+      RetentionInDays: 7
+
+  JourneyApiFunction:
+    Type: AWS::Serverless::Function
+
+    DependsOn:
+      - JourneyApiLogGroup
+
+    Metadata:
+      BuildMethod: makefile
+
+    Properties:
+
+      FunctionName: !Sub '${AWS::StackName}-journey-api'
+
+      Runtime: python3.12
+
+      Architectures:
+        - arm64
+
+      CodeUri: .
+
+      Handler: backend.handlers.journey_api.lambda_handler
+
+      MemorySize: 256
+
+      Timeout: 15
+
+      Environment:
+        Variables:
+          JOURNEY_TABLE_NAME: !Ref JourneyTableName
+          FOGMODE_REPLAY_ENABLED: !Ref ReplayEnabled
+
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: JourneyTableAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${JourneyTableName}'
+
+      Events:
+
+        CreateJourney:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys
+            Method: POST
+            PayloadFormatVersion: '2.0'
+
+        GetJourney:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+        UpdateJourney:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}
+            Method: PATCH
+            PayloadFormatVersion: '2.0'
+
+      Tags:
+        Project: FogMode
+        Component: JourneyAPI
+
+Outputs:
+
+  ApiBaseUrl:
+    Description: FogMode Journey API base URL.
+    Value: !Sub 'https://${JourneyHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/v1'
+
+  JourneyFunctionName:
+    Description: Journey API Lambda function.
+    Value: !Ref JourneyApiFunction
+
+  JourneyTable:
+    Description: Existing DynamoDB journey table.
+    Value: !Ref JourneyTableName
