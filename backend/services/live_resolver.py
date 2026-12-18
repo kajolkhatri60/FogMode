@@ -123,13 +123,11 @@ class CompositeJourneyResolver:
             run=run_in,
             station_code=request.connection_station,
             stop_sequence=leg_in.to_stop_sequence,
-            urgency_seconds=3600,
         )
         ev_out = self.refresh_service.get_evidence(
             run=run_out,
             station_code=request.connection_station,
             stop_sequence=leg_out.from_stop_sequence,
-            urgency_seconds=3600,
         )
 
         effective_mode = _effective_mode((ev_in, ev_out))
