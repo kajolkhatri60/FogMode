@@ -152,7 +152,8 @@ def test_live_with_cached_leg_downgrades_mode_and_sets_unknown_risk() -> None:
 
     journey = resolver(req, "j_test_3", now)
     assert journey.data_mode == DataMode.CACHED
-    assert journey.assessment.risk_level == RiskLevel.UNKNOWN
+    assert journey.assessment.risk_level == RiskLevel.LIKELY_INFEASIBLE
+    assert journey.assessment.miss_probability is None
     assert journey.assessment.method == AssessmentMethod.INSUFFICIENT_DATA
     assert journey.assessment.evidence_quality == EvidenceQuality.INSUFFICIENT
     assert journey.assessment.miss_probability is None

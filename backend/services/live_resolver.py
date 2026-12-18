@@ -22,6 +22,7 @@ from backend.models.journey import (
     JourneyStatus,
 )
 from backend.models.railway import TrainRunIdentity
+from backend.services.decision_bridge import build_risk_assessment
 from backend.services.railway_refresh import (
     EvidenceMode,
     RailwayEvidence,
@@ -192,7 +193,12 @@ class CompositeJourneyResolver:
             passenger_profile=request.passenger_profile,
             created_at=now,
             updated_at=now,
-            assessment=_initial_unknown_assessment(now, (ev_in, ev_out)),
+            assessment=build_risk_assessment(
+                now=now,
+                data_mode=effective_mode,
+                passenger_profile=request.passenger_profile,
+                evidences=(ev_in, ev_out),
+            ),
             next_evaluation_at=now + timedelta(seconds=120),
             latest_alert=None,
         )
