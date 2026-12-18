@@ -1,0 +1,146 @@
+import re
+from enum import StrEnum
+from typing import Any
+
+import httpx
+
+
+class RailwayErrorCode(StrEnum):
+    AUTHENTICATION_FAILED = "AUTHENTICATION_FAILED"
+    RATE_LIMITED = "RATE_LIMITED"
+    NOT_FOUND = "NOT_FOUND"
+    PROVIDER_UNAVAILABLE = "PROVIDER_UNAVAILABLE"
+    INVALID_RESPONSE = "INVALID_RESPONSE"
+    REQUEST_FAILED = "REQUEST_FAILED"
+
+
+class RailwayProviderError(Exception):
+    """Sanitized error raised by a railway data provider."""
+
+    def __init__(
+        self,
+        code: RailwayErrorCode,
+        message: str,
+        status_code: int | None = None,
+    ):
+        super().__init__(message)
+        self.code = code
+        self.status_code = status_code
+
+
+class RailRadarClient:
+    """HTTP transport adapter for the RailRadar API."""
+
+    BASE_URL = "https://api.railradar.in"
+
+    def __init__(
+        self,
+        api_key: str,
+        http_client: httpx.Client | None = None,
+    ):
+        if not api_key.strip():
+            raise ValueError("RailRadar API key is required")
+
+        self._api_key = api_key
+        self._owns_client = http_client is None
+
+        self._client = (
+            http_client
+            if http_client is not None
+            else httpx.Client(timeout=10.0)
+        )
+
+    def close(self) -> None:
+        if self._owns_client:
+            self._client.close()
+
+    def _get(
+        self,
+        path: str,
+        params: dict[str, str] | None = None,
+    ) -> dict[str, Any]:
+
+        try:
+            response = self._client.get(
+                f"{self.BASE_URL}{path}",
+                params=params,
+                headers={
+                    "Authorization": f"Bearer {self._api_key}",
+                    "Accept": "application/json",
+                },
+                follow_redirects=False,
+            )
+
+        except httpx.RequestError:
+            raise RailwayProviderError(
+                RailwayErrorCode.PROVIDER_UNAVAILABLE,
+                "Railway provider is temporarily unavailable",
+            ) from None
+
+        status = response.status_code
+
+        if status in (401, 403):
+            raise RailwayProviderError(
+                RailwayErrorCode.AUTHENTICATION_FAILED,
+                "Railway provider authentication failed",
+                status,
+            )
+
+        if status == 429:
+            raise RailwayProviderError(
+                RailwayErrorCode.RATE_LIMITED,
+                "Railway API request limit reached",
+                status,
+            )
+
+        if status == 404:
+            raise RailwayProviderError(
+                RailwayErrorCode.NOT_FOUND,
+                "Railway resource not found",
+                status,
+            )
+
+        if status >= 500:
+            raise RailwayProviderError(
+                RailwayErrorCode.PROVIDER_UNAVAILABLE,
+                "Railway provider encountered an error",
+                status,
+            )
+
+        if not 200 <= status < 300:
+            raise RailwayProviderError(
+                RailwayErrorCode.REQUEST_FAILED,
+                "Railway API request failed",
+                status,
+            )
+
+        try:
+            payload = response.json()
+
+        except ValueError:
+            raise RailwayProviderError(
+                RailwayErrorCode.INVALID_RESPONSE,
+                "Railway provider returned invalid JSON",
+                status,
+            ) from None
+
+        if (
+            not isinstance(payload, dict)
+            or payload.get("success") is not True
+            or not isinstance(payload.get("data"), dict)
+        ):
+            raise RailwayProviderError(
+                RailwayErrorCode.INVALID_RESPONSE,
+                "Railway provider returned an unexpected response",
+                status,
+            )
+
+        return payload["data"]
+
+    def get_live_train(self, train_number: str) -> dict[str, Any]:
+        if not isinstance(train_number, str) or not re.fullmatch(
+            r"[0-9]{1,10}", train_number
+        ):
+            raise ValueError("Invalid train number")
+
+        return self._get(f"/v1/trains/{train_number}/live")
