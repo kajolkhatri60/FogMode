@@ -37,6 +37,7 @@ class RailwayEvidence:
     snapshot: TrainSnapshot | None
     mode: EvidenceMode
     reason: str
+    refresh_after_epoch: int | None = None
 
 
 def _utc_now() -> datetime:

@@ -134,8 +134,20 @@ class CompositeJourneyResolver:
         snap_in = ev_in.snapshot
         snap_out = ev_out.snapshot
         if snap_in is None or snap_out is None:
+            retry_epochs = [
+                ev.refresh_after_epoch
+                for ev in (ev_in, ev_out)
+                if getattr(ev, "refresh_after_epoch", None) is not None
+            ]
+            now_epoch = int(now.timestamp())
+            retry_after = (
+                max(1, max(retry_epochs) - now_epoch)
+                if retry_epochs
+                else None
+            )
             raise JourneyDataUnavailableError(
-                "Live railway snapshots are missing for connection."
+                "Live railway snapshots are missing for connection.",
+                retry_after_seconds=retry_after,
             )
 
         sched_in_arr = snap_in.scheduled_arrival or snap_in.expected_arrival or now

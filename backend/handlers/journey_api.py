@@ -344,8 +344,8 @@ def handle_request(
             request_id,
         )
 
-    except JourneyDataUnavailableError:
-        return _error_response(
+    except JourneyDataUnavailableError as exc:
+        resp = _error_response(
             ApiError(
                 503,
                 "DATA_UNAVAILABLE",
@@ -354,6 +354,11 @@ def handle_request(
             ),
             request_id,
         )
+        if exc.retry_after_seconds is not None:
+            headers = dict(resp.get("headers") or {})
+            headers["Retry-After"] = str(exc.retry_after_seconds)
+            resp["headers"] = headers
+        return resp
 
     # API boundary: sanitize unexpected failures before responding.
     except Exception as error:  # noqa: BLE001

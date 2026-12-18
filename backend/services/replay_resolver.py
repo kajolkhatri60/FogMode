@@ -14,6 +14,15 @@ from backend.models.journey import (
 class JourneyDataUnavailableError(Exception):
     """Required journey evidence is unavailable."""
 
+    def __init__(
+        self,
+        message: str = "Required journey data is unavailable.",
+        *,
+        retry_after_seconds: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.retry_after_seconds = retry_after_seconds
+
 
 class InvalidConnectionError(Exception):
     """Requested train legs do not match a supported connection."""
