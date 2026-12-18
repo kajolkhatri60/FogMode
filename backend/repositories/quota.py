@@ -194,3 +194,41 @@ class DynamoQuotaRepository:
             raise
 
         return True
+
+    def defer_until(self, deadline: datetime) -> bool:
+        """Extend the global provider cooldown without shortening it."""
+
+        if deadline.utcoffset() is None:
+            raise ValueError("Cooldown deadline must be timezone-aware.")
+
+        deadline_ms = int(deadline.timestamp() * 1000)
+
+        try:
+            self.client.update_item(
+                TableName=self.table_name,
+                Key=self._key("PACER"),
+                UpdateExpression=(
+                    "SET next_allowed_epoch_ms = :deadline, "
+                    "entity_type = :entity, "
+                    "schema_version = :version"
+                ),
+                ConditionExpression=(
+                    "attribute_not_exists(next_allowed_epoch_ms) "
+                    "OR next_allowed_epoch_ms < :deadline"
+                ),
+                ExpressionAttributeValues={
+                    ":deadline": {"N": str(deadline_ms)},
+                    ":entity": {"S": "PROVIDER_PACER"},
+                    ":version": {"N": "1"},
+                },
+            )
+        except ClientError as error:
+            if (
+                error.response["Error"]["Code"]
+                == "ConditionalCheckFailedException"
+            ):
+                return False
+
+            raise
+
+        return True

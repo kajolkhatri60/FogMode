@@ -401,3 +401,115 @@ def test_default_clock(dynamodb):
     )
 
     assert repository.reserve() is True
+
+
+def test_global_cooldown_blocks_all_reservations(dynamodb):
+    repository = make_repository(dynamodb)
+
+    assert repository.defer_until(
+        START + timedelta(minutes=15)
+    )
+
+    assert repository.reserve(START) is False
+
+    assert repository.reserve(
+        START + timedelta(minutes=14)
+    ) is False
+
+
+def test_global_cooldown_expiry(dynamodb):
+    repository = make_repository(dynamodb)
+
+    assert repository.defer_until(
+        START + timedelta(minutes=15)
+    )
+
+    assert repository.reserve(
+        START + timedelta(minutes=15)
+    ) is True
+
+
+def test_existing_cooldown_cannot_be_shortened(dynamodb):
+    repository = make_repository(dynamodb)
+
+    assert repository.defer_until(
+        START + timedelta(minutes=20)
+    )
+
+    assert repository.defer_until(
+        START + timedelta(minutes=5)
+    ) is False
+
+    assert repository.reserve(
+        START + timedelta(minutes=10)
+    ) is False
+
+
+def test_cooldown_can_be_extended(dynamodb):
+    repository = make_repository(dynamodb)
+
+    assert repository.defer_until(
+        START + timedelta(minutes=5)
+    )
+
+    assert repository.defer_until(
+        START + timedelta(minutes=20)
+    )
+
+    assert repository.reserve(
+        START + timedelta(minutes=10)
+    ) is False
+
+
+def test_cooldown_does_not_consume_quota(dynamodb):
+    repository = make_repository(dynamodb)
+
+    assert repository.defer_until(
+        START + timedelta(minutes=15)
+    )
+
+    assert read_item(dynamodb, period_key()) is None
+    assert read_item(dynamodb, minute_key(START)) is None
+
+
+def test_cooldown_shared_between_workers(dynamodb):
+    first = make_repository(dynamodb)
+    second = make_repository(dynamodb)
+
+    assert first.defer_until(
+        START + timedelta(minutes=15)
+    )
+
+    assert second.reserve(
+        START + timedelta(minutes=5)
+    ) is False
+
+
+def test_naive_cooldown_deadline_rejected(dynamodb):
+    repository = make_repository(dynamodb)
+
+    with pytest.raises(ValueError, match="timezone-aware"):
+        repository.defer_until(
+            START.replace(tzinfo=None)
+        )
+
+
+def test_unexpected_cooldown_database_error():
+    client = Mock()
+
+    client.update_item.side_effect = ClientError(
+        {
+            "Error": {
+                "Code": "AccessDeniedException",
+                "Message": "Access denied",
+            }
+        },
+        "UpdateItem",
+    )
+
+    repository = make_repository(client)
+
+    with pytest.raises(ClientError):
+        repository.defer_until(
+            START + timedelta(minutes=15)
+        )
