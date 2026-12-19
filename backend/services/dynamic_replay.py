@@ -50,6 +50,7 @@ def _snap(
     updated_at: datetime,
     fetched_at: datetime,
 ) -> TrainSnapshot:
+    """Create a replay snapshot with PREDICTED timing (no actual values for future events)."""
     return TrainSnapshot(
         train_number=train_number,
         origin_start_date=origin_date,
@@ -60,8 +61,8 @@ def _snap(
         scheduled_departure=departure,
         expected_arrival=arrival,
         expected_departure=departure,
-        actual_arrival=arrival,
-        actual_departure=departure,
+        actual_arrival=None,  # Not yet occurred
+        actual_departure=None,  # Not yet occurred
         timing_provenance=DataProvenance.PREDICTED,
         platform=platform,
         platform_provenance=DataProvenance.PREDICTED,
@@ -398,6 +399,9 @@ def evaluate_replay_step(
         avoid_stairs=False,
     )
     route_minutes = 18.0 if step.platform_changed else 10.0
+
+    # Note: Uncertainty parameters omitted - REPLAY scenarios use deterministic
+    # fixture data without provider-validated uncertainty bounds
     assessment = build_risk_assessment(
         now=now,
         data_mode=DataMode.REPLAY,

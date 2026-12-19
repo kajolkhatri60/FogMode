@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from uuid import uuid4
 
 from backend.models.assessment import (
     AssessmentMethod,
-    BufferRange,
     EvidenceQuality,
     RecommendedAction,
     RiskAssessment,
@@ -15,6 +14,7 @@ from backend.models.assessment import (
     TransferBasis,
     TransferEstimate,
 )
+from backend.models.decision import TimeRange
 from backend.models.journey import DataMode
 from backend.models.passenger import (
     Luggage,
@@ -22,7 +22,7 @@ from backend.models.passenger import (
     PassengerProfile,
     StationFamiliarity,
 )
-from backend.models.railway import TrainSnapshot
+from backend.risk_engine.assessment import assess_snapshots
 from backend.services.railway_refresh import EvidenceMode, RailwayEvidence
 
 
@@ -72,34 +72,6 @@ def _profile_transfer_bounds(
     return min_sec, est_sec, max_sec, basis
 
 
-def _snapshot_arrival(snap: TrainSnapshot) -> datetime | None:
-    return snap.actual_arrival or snap.expected_arrival or snap.scheduled_arrival
-
-
-def _snapshot_departure(snap: TrainSnapshot) -> datetime | None:
-    return snap.actual_departure or snap.expected_departure or snap.scheduled_departure
-
-
-def _evidence_quality(
-    evidences: tuple[RailwayEvidence, RailwayEvidence],
-    now: datetime,
-) -> EvidenceQuality:
-    if any(ev.snapshot is None or ev.mode == EvidenceMode.UNAVAILABLE for ev in evidences):
-        return EvidenceQuality.INSUFFICIENT
-
-    if any(ev.mode == EvidenceMode.CACHED for ev in evidences):
-        return EvidenceQuality.LIMITED
-
-    for ev in evidences:
-        snap = ev.snapshot
-        if snap is not None and snap.source_updated_at is not None:
-            age_seconds = (now - snap.source_updated_at).total_seconds()
-            if age_seconds > 1800:
-                return EvidenceQuality.LIMITED
-
-    return EvidenceQuality.SUFFICIENT
-
-
 def build_risk_assessment(
     *,
     now: datetime,
@@ -107,8 +79,15 @@ def build_risk_assessment(
     passenger_profile: PassengerProfile,
     evidences: tuple[RailwayEvidence, RailwayEvidence],
     route_minutes: float | None = None,
+    arrival_uncertainty_seconds: int | None = None,
+    departure_uncertainty_seconds: int | None = None,
 ) -> RiskAssessment:
-    """Compute a conservative Pydantic RiskAssessment from two-leg evidence."""
+    """Compute a conservative Pydantic RiskAssessment from two-leg evidence.
+
+    This adapter delegates to the authoritative assess_snapshots() engine while
+    preserving compatibility with LIVE/CACHED/REPLAY evidence modes and profile-based
+    transfer estimation.
+    """
     ev_in, ev_out = evidences
     snap_in = ev_in.snapshot
     snap_out = ev_out.snapshot
@@ -117,17 +96,11 @@ def build_risk_assessment(
         passenger_profile,
         route_minutes=route_minutes,
     )
-    transfer = TransferEstimate(
-        estimate_seconds=est_sec,
-        min_seconds=min_sec,
-        max_seconds=max_sec,
-        basis=basis,
-    )
+    transfer = TimeRange(low_minutes=min_sec / 60, high_minutes=max_sec / 60)
 
-    quality = _evidence_quality(evidences, now)
-    reasons: list[dict[str, str]] = []
-
+    # PRESERVE: Missing snapshot guard - engine requires non-None snapshots
     if snap_in is None or snap_out is None:
+        reasons: list[dict[str, str]] = []
         for idx, ev in enumerate(evidences):
             reasons.append(
                 {
@@ -157,97 +130,15 @@ def build_risk_assessment(
             recommended_action=RecommendedAction.VERIFY_INFORMATION,
         )
 
-    arr_in = _snapshot_arrival(snap_in)
-    dep_out = _snapshot_departure(snap_out)
-
-    if arr_in is None or dep_out is None:
-        reasons.append(
-            {
-                "code": "MISSING_INTERCHANGE_TIMING",
-                "message": "Inbound arrival or outbound departure timing is missing.",
-            }
-        )
-        return RiskAssessment(
-            assessment_id=f"assess_{uuid4().hex[:12]}",
-            evaluated_at=now,
-            method=AssessmentMethod.INSUFFICIENT_DATA,
-            risk_level=RiskLevel.UNKNOWN,
-            miss_probability=None,
-            evidence_quality=EvidenceQuality.INSUFFICIENT,
-            inbound_arrival=arr_in,
-            outbound_departure=dep_out,
-            available_seconds=None,
-            transfer=transfer,
-            buffer_seconds=None,
-            buffer_range_seconds=None,
-            latest_feasible_arrival=None,
-            conservative_latest_arrival=None,
-            reasons=reasons,
-            recommended_action=RecommendedAction.VERIFY_INFORMATION,
-        )
-
-    available_sec = int((dep_out - arr_in).total_seconds())
-    buffer_sec = available_sec - est_sec
-    buffer_min_sec = available_sec - max_sec
-    buffer_max_sec = available_sec - min_sec
-
-    latest_feasible = dep_out - timedelta(seconds=min_sec)
-    conservative_latest = dep_out - timedelta(seconds=max_sec)
-
-    if available_sec < 0 or buffer_max_sec < 0:
-        risk_level = RiskLevel.LIKELY_INFEASIBLE
-        action = RecommendedAction.CHECK_PLAN_B
-        reasons.append(
-            {
-                "code": "CONNECTION_INFEASIBLE",
-                "message": "Connecting departure does not leave a feasible transfer window.",
-            }
-        )
-    elif buffer_min_sec < 0:
-        risk_level = RiskLevel.HIGH_RISK
-        action = RecommendedAction.REVIEW_RESCUE
-        reasons.append(
-            {
-                "code": "BUFFER_RANGE_CROSSES_ZERO",
-                "message": "Conservative transfer buffer is negative under uncertainty.",
-            }
-        )
-    elif buffer_sec < 300 or quality == EvidenceQuality.LIMITED:
-        risk_level = RiskLevel.CAUTION
-        action = RecommendedAction.NAVIGATE if quality == EvidenceQuality.SUFFICIENT else RecommendedAction.VERIFY_INFORMATION
-        reasons.append(
-            {
-                "code": "TIGHT_OR_CACHED_CONNECTION",
-                "message": (
-                    f"Connection uses {data_mode.value} evidence with {quality.value} quality."
-                ),
-            }
-        )
-    else:
-        risk_level = RiskLevel.NORMAL
-        action = RecommendedAction.PREPARE
-        reasons.append(
-            {
-                "code": "CONNECTION_WITHIN_BUFFER",
-                "message": "Available interchange time covers passenger transfer estimate.",
-            }
-        )
-
-    return RiskAssessment(
-        assessment_id=f"assess_{uuid4().hex[:12]}",
-        evaluated_at=now,
-        method=AssessmentMethod.INTERVAL,
-        risk_level=risk_level,
-        miss_probability=None,
-        evidence_quality=quality,
-        inbound_arrival=arr_in,
-        outbound_departure=dep_out,
-        available_seconds=available_sec,
+    # Delegate to authoritative engine with explicit transfer estimate
+    return assess_snapshots(
+        inbound=snap_in,
+        outbound=snap_out,
         transfer=transfer,
-        buffer_seconds=buffer_sec,
-        buffer_range_seconds=BufferRange(min=buffer_min_sec, max=buffer_max_sec),
-        latest_feasible_arrival=latest_feasible,
-        conservative_latest_arrival=conservative_latest,
-        reasons=reasons,
-        recommended_action=action,
+        now=now,
+        data_mode=data_mode,
+        arrival_uncertainty_seconds=arrival_uncertainty_seconds,
+        departure_uncertainty_seconds=departure_uncertainty_seconds,
+        transfer_basis=basis,
+        transfer_estimate_seconds=est_sec,
     )

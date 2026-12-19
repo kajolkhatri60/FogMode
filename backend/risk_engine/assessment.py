@@ -32,6 +32,7 @@ def assess_snapshots(
     transfer_basis: TransferBasis | None = None,
     route_id: str | None = None,
     assessment_id: str | None = None,
+    transfer_estimate_seconds: int | None = None,
 ) -> RiskAssessment:
     """Assess normalized interchange snapshots and return the API_CONTRACT assessment shape.
 
@@ -273,7 +274,11 @@ def assess_snapshots(
             departure,
         )
 
-    transfer_estimate = round((transfer.low_minutes + transfer.high_minutes) * 30)
+    transfer_estimate = (
+        transfer_estimate_seconds
+        if transfer_estimate_seconds is not None
+        else round((transfer.low_minutes + transfer.high_minutes) * 30)
+    )
     transfer_min = round(transfer.low_minutes * 60)
     transfer_max = round(transfer.high_minutes * 60)
     uncertainty_known = (

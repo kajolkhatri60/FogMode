@@ -56,16 +56,22 @@ def _snapshot(
     station_code: str,
     origin_start_date: date,
 ) -> TrainSnapshot:
-    ts = datetime(2026, 12, 18, 6, 0, tzinfo=UTC)
+    """Create a test snapshot with proper timing for now=05:00 evaluation.
+
+    Train times are at 06:00 (future), but source_updated_at must be <= now
+    to avoid FRESHNESS_UNKNOWN.
+    """
+    train_time = datetime(2026, 12, 18, 6, 0, tzinfo=UTC)
+    observation_time = datetime(2026, 12, 18, 5, 0, tzinfo=UTC)  # At evaluation time
     return TrainSnapshot(
         train_number=train_number,
         origin_start_date=origin_start_date,
         station_code=station_code,
         stop_sequence=2,
-        scheduled_arrival=ts,
-        scheduled_departure=ts,
-        expected_arrival=ts,
-        expected_departure=ts,
+        scheduled_arrival=train_time,
+        scheduled_departure=train_time,
+        expected_arrival=train_time,
+        expected_departure=train_time,
         actual_arrival=None,
         actual_departure=None,
         platform="3",
@@ -73,8 +79,8 @@ def _snapshot(
         timing_provenance=DataProvenance.PREDICTED,
         platform_provenance=DataProvenance.UNKNOWN,
         source="railradar",
-        source_updated_at=ts,
-        fetched_at=ts,
+        source_updated_at=observation_time,  # Must be <= now
+        fetched_at=observation_time,
         freshness=Freshness.FRESH,
     )
 
@@ -119,6 +125,12 @@ def test_live_unavailable_evidence_raises() -> None:
 
 
 def test_live_with_cached_leg_downgrades_mode_and_sets_unknown_risk() -> None:
+    """Verify CACHED evidence downgrades data_mode and produces LIMITED quality assessment.
+
+    With zero available time (inbound arrival = outbound departure) and no uncertainty
+    parameters, the connection is classified as CAUTION (missing uncertainty prevents
+    precise risk classification).
+    """
     replay = ReplayJourneyResolver(fixture_path=NORMAL_FIXTURE, enabled=True)
     refresh = MagicMock()
     req = _sample_request(DataMode.LIVE)
@@ -152,7 +164,7 @@ def test_live_with_cached_leg_downgrades_mode_and_sets_unknown_risk() -> None:
 
     journey = resolver(req, "j_test_3", now)
     assert journey.data_mode == DataMode.CACHED
-    assert journey.assessment.risk_level == RiskLevel.LIKELY_INFEASIBLE
+    assert journey.assessment.risk_level == RiskLevel.CAUTION  # Zero available, no uncertainty
     assert journey.assessment.miss_probability is None
     assert journey.assessment.method == AssessmentMethod.INTERVAL
     assert journey.assessment.evidence_quality == EvidenceQuality.LIMITED
