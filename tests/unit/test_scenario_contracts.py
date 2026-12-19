@@ -8,7 +8,6 @@ from backend.models.assessment import RiskLevel
 from backend.models.dashboard import JourneyResponse
 from backend.models.journey import CreateJourneyRequest, DataMode
 
-
 SCENARIO_DIR = (
     Path(__file__).resolve().parents[2] / "data" / "scenarios"
 )

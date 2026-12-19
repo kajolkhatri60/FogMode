@@ -42,12 +42,11 @@ class ResolvedJourneyLeg(JourneyLegInput):
 
         snapshot = self.interchange_snapshot
 
-        if snapshot is not None:
-            if (
-                snapshot.train_number != self.train_number
-                or snapshot.origin_start_date != self.origin_start_date
-            ):
-                raise ValueError("Snapshot belongs to a different train run")
+        if snapshot is not None and (
+            snapshot.train_number != self.train_number
+            or snapshot.origin_start_date != self.origin_start_date
+        ):
+            raise ValueError("Snapshot belongs to a different train run")
 
         return self
 
@@ -87,9 +86,12 @@ class JourneyResponse(BaseModel):
             raise ValueError("Journey connection station mismatch")
 
         for leg in self.legs:
-            if leg.interchange_snapshot is not None:
-                if leg.interchange_snapshot.station_code != self.connection_station:
-                    raise ValueError("Snapshot station does not match interchange")
+            if (
+                leg.interchange_snapshot is not None
+                and leg.interchange_snapshot.station_code
+                != self.connection_station
+            ):
+                raise ValueError("Snapshot station does not match interchange")
 
         if self.updated_at < self.created_at:
             raise ValueError("Journey update precedes creation")

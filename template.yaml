@@ -1,0 +1,543 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Description: >
+  FogMode - serverless railway connection protection system.
+
+Parameters:
+
+  JourneyTableName:
+    Type: String
+    Default: fogmode-journeys
+    Description: Existing DynamoDB journey table.
+
+  ReplayEnabled:
+    Type: String
+    Default: 'false'
+    AllowedValues:
+      - 'true'
+      - 'false'
+    Description: Enable explicitly labelled demonstration journeys.
+
+  FrontendOrigin:
+    Type: String
+    Default: http://localhost:5173
+    Description: Allowed frontend origin for CORS.
+
+  TrainCacheTableName:
+    Type: String
+    Default: fogmode-train-cache
+    Description: DynamoDB table for shared dated train-run cache and leases.
+
+  ActivityTableName:
+    Type: String
+    Default: fogmode-activity
+    Description: DynamoDB table for shared quota ledger and activity records.
+
+  LiveEnabled:
+    Type: String
+    Default: 'false'
+    AllowedValues:
+      - 'true'
+      - 'false'
+    Description: Enable quota-guarded LIVE railway refresh when secret is configured.
+
+  RailRadarSecretArn:
+    Type: String
+    Default: ''
+    Description: Optional Secrets Manager ARN holding the RailRadar API key.
+
+  QuotaPeriodStart:
+    Type: String
+    Default: '2026-12-01T00:00:00Z'
+    Description: Explicit ISO-8601 UTC start of the shared RailRadar billing period.
+
+  QuotaPeriodEnd:
+    Type: String
+    Default: '2027-01-01T00:00:00Z'
+    Description: Explicit ISO-8601 UTC end of the shared RailRadar billing period.
+
+  QuotaPeriodLimit:
+    Type: String
+    Default: '500'
+    Description: Shared RailRadar billing-period reservation cap (1-500).
+
+  QuotaMinuteLimit:
+    Type: String
+    Default: '30'
+    Description: Shared RailRadar per-minute reservation cap (1-30).
+
+  QuotaMinimumGapMs:
+    Type: String
+    Default: '2100'
+    Description: Minimum distributed pacer gap in milliseconds (>=2100).
+
+  MonitorEnabled:
+    Type: String
+    Default: 'false'
+    AllowedValues:
+      - 'true'
+      - 'false'
+    Description: Enable scheduled connection monitoring.
+
+  AlertsEnabled:
+    Type: String
+    Default: 'false'
+    AllowedValues:
+      - 'true'
+      - 'false'
+    Description: Enable SNS notification publication.
+
+Conditions:
+  MonitoringEnabled: !Equals [!Ref MonitorEnabled, 'true']
+  HasRailRadarSecret: !Not [!Equals [!Ref RailRadarSecretArn, '']]
+
+Resources:
+
+  JourneyHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+
+      DefinitionBody:
+        openapi: '3.0.1'
+        info:
+          title: FogMode Journey API
+          version: '1.0'
+        paths: {}
+
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref FrontendOrigin
+        AllowHeaders:
+          - Authorization
+          - Content-Type
+          - Idempotency-Key
+        ExposeHeaders:
+          - Retry-After
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - DELETE
+          - OPTIONS
+        MaxAge: 600
+
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+
+  JourneyApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-journey-api'
+      RetentionInDays: 7
+
+  JourneyApiFunction:
+    Type: AWS::Serverless::Function
+
+    DependsOn:
+      - JourneyApiLogGroup
+
+    Metadata:
+      BuildMethod: makefile
+
+    Properties:
+
+      FunctionName: !Sub '${AWS::StackName}-journey-api'
+
+      Runtime: python3.12
+
+      Architectures:
+        - arm64
+
+      CodeUri: .
+
+      Handler: backend.handlers.journey_api.lambda_handler
+
+      MemorySize: 256
+
+      Timeout: 15
+
+      Environment:
+        Variables:
+          JOURNEY_TABLE_NAME: !Ref JourneyTableName
+          TRAIN_CACHE_TABLE_NAME: !Ref TrainCacheTableName
+          ACTIVITY_TABLE_NAME: !Ref ActivityTableName
+          FOGMODE_REPLAY_ENABLED: !Ref ReplayEnabled
+          FOGMODE_LIVE_ENABLED: !Ref LiveEnabled
+          RAILRADAR_API_KEY_SECRET_ARN: !Ref RailRadarSecretArn
+          RAILRADAR_QUOTA_PERIOD_START: !Ref QuotaPeriodStart
+          RAILRADAR_QUOTA_PERIOD_END: !Ref QuotaPeriodEnd
+          RAILRADAR_QUOTA_PERIOD_LIMIT: !Ref QuotaPeriodLimit
+          RAILRADAR_QUOTA_MINUTE_LIMIT: !Ref QuotaMinuteLimit
+          RAILRADAR_QUOTA_MINIMUM_GAP_MS: !Ref QuotaMinimumGapMs
+
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: JourneyTableAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${JourneyTableName}'
+            - Sid: TrainCacheTableAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TrainCacheTableName}'
+            - Sid: ActivityTableAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ActivityTableName}'
+            - !If
+              - HasRailRadarSecret
+              - Sid: RailRadarSecretRead
+                Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource: !Ref RailRadarSecretArn
+              - !Ref AWS::NoValue
+
+      Events:
+
+        CreateJourney:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys
+            Method: POST
+            PayloadFormatVersion: '2.0'
+
+        GetJourney:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+        UpdateJourney:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}
+            Method: PATCH
+            PayloadFormatVersion: '2.0'
+
+        GetReplayScenarios:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/replay/scenarios
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+        SearchTrains:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/trains/search
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+        SearchJourneys:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/search
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+        GetNavigationRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/navigation/route
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+
+
+        CreatePorterBooking:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/porter-bookings
+            Method: POST
+            PayloadFormatVersion: '2.0'
+
+
+        GetPorterBooking:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/porter-bookings/{booking_id}
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+
+        VerifyPorterBooking:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/porter-bookings/{booking_id}/verify
+            Method: POST
+            PayloadFormatVersion: '2.0'
+
+
+        UpdatePorterBooking:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/porter-bookings/{booking_id}
+            Method: PATCH
+            PayloadFormatVersion: '2.0'
+
+
+        CreateFamilyShare:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/share
+            Method: POST
+            PayloadFormatVersion: '2.0'
+
+
+        RevokeFamilyShare:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/share/{share_id}
+            Method: DELETE
+            PayloadFormatVersion: '2.0'
+
+
+        GetSharedJourney:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/shared/journey
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+
+        CreatePassengerFeedback:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/feedback
+            Method: POST
+            PayloadFormatVersion: '2.0'
+
+        SwitchJourney:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/switch
+            Method: POST
+            PayloadFormatVersion: '2.0'
+
+        GetJourneyRescue:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/rescue
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+      Tags:
+        Project: FogMode
+        Component: JourneyAPI
+
+  JourneyAlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub '${AWS::StackName}-journey-alerts'
+      Tags:
+        - Key: Project
+          Value: FogMode
+
+  MonitorLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-monitor'
+      RetentionInDays: 7
+
+  MonitorFunction:
+    Type: AWS::Serverless::Function
+
+    DependsOn:
+      - MonitorLogGroup
+
+    Metadata:
+      BuildMethod: makefile
+
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-monitor'
+      Runtime: python3.12
+
+      Architectures:
+        - arm64
+
+      CodeUri: .
+      Handler: backend.handlers.monitor_lambda.lambda_handler
+      MemorySize: 256
+      Timeout: 60
+
+      Environment:
+        Variables:
+          JOURNEY_TABLE_NAME: !Ref JourneyTableName
+          TRAIN_CACHE_TABLE_NAME: !Ref TrainCacheTableName
+          ACTIVITY_TABLE_NAME: !Ref ActivityTableName
+          FOGMODE_REPLAY_ENABLED: !Ref ReplayEnabled
+          FOGMODE_LIVE_ENABLED: !Ref LiveEnabled
+          RAILRADAR_API_KEY_SECRET_ARN: !Ref RailRadarSecretArn
+          RAILRADAR_QUOTA_PERIOD_START: !Ref QuotaPeriodStart
+          RAILRADAR_QUOTA_PERIOD_END: !Ref QuotaPeriodEnd
+          RAILRADAR_QUOTA_PERIOD_LIMIT: !Ref QuotaPeriodLimit
+          RAILRADAR_QUOTA_MINUTE_LIMIT: !Ref QuotaMinuteLimit
+          RAILRADAR_QUOTA_MINIMUM_GAP_MS: !Ref QuotaMinimumGapMs
+          FOGMODE_MONITOR_ENABLED: !Ref MonitorEnabled
+          FOGMODE_ALERTS_ENABLED: !Ref AlertsEnabled
+          FOGMODE_ALERT_TOPIC_ARN: !Ref JourneyAlertTopic
+
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: JourneyTableAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${JourneyTableName}'
+            - Sid: TrainCacheTableAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TrainCacheTableName}'
+            - Sid: ActivityTableAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ActivityTableName}'
+            - !If
+              - HasRailRadarSecret
+              - Sid: RailRadarSecretRead
+                Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource: !Ref RailRadarSecretArn
+              - !Ref AWS::NoValue
+            - Sid: DueJourneyIndexAccess
+              Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${JourneyTableName}/index/DueIndex'
+            - Sid: PublishJourneyAlerts
+              Effect: Allow
+              Action:
+                - sns:Publish
+              Resource: !Ref JourneyAlertTopic
+
+      Events:
+        ScheduledMonitor:
+          Type: Schedule
+          Properties:
+            Name: !Sub '${AWS::StackName}-monitor-tick'
+            Description: Reassess due FogMode journeys
+            Schedule: rate(1 minute)
+            Enabled: !If [MonitoringEnabled, true, false]
+            Input: '{"max_journeys": 2}'
+            RetryPolicy:
+              MaximumRetryAttempts: 0
+
+      Tags:
+        Project: FogMode
+        Component: JourneyMonitor
+
+  TrainCacheTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref TrainCacheTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: run_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: run_key
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl_epoch
+        Enabled: true
+      Tags:
+        - Key: Project
+          Value: FogMode
+        - Key: Component
+          Value: TrainCache
+
+  ActivityTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref ActivityTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: ttl_epoch
+        Enabled: true
+      Tags:
+        - Key: Project
+          Value: FogMode
+        - Key: Component
+          Value: ActivityLedger
+
+Outputs:
+
+  ApiBaseUrl:
+    Description: FogMode Journey API base URL.
+    Value: !Sub 'https://${JourneyHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/v1'
+
+  JourneyFunctionName:
+    Description: Journey API Lambda function.
+    Value: !Ref JourneyApiFunction
+
+  JourneyTable:
+    Description: Existing DynamoDB journey table.
+    Value: !Ref JourneyTableName
+
+  TrainCacheTable:
+    Description: Shared DynamoDB train cache table.
+    Value: !Ref TrainCacheTable
+
+  ActivityTable:
+    Description: Shared DynamoDB activity and quota table.
+    Value: !Ref ActivityTable
+
+  MonitorFunctionName:
+    Description: FogMode scheduled monitoring Lambda.
+    Value: !Ref MonitorFunction
+
+  JourneyAlertTopicArn:
+    Description: SNS topic for connection alerts.
+    Value: !Ref JourneyAlertTopic
