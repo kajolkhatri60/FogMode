@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -20,6 +20,7 @@ from backend.models.railway import (
 from backend.services.live_resolver import CompositeJourneyResolver
 from backend.services.railway_refresh import EvidenceMode, RailwayEvidence
 from backend.services.replay_resolver import (
+    InvalidConnectionError,
     JourneyDataUnavailableError,
     ReplayJourneyResolver,
 )
@@ -85,6 +86,74 @@ def _snapshot(
     )
 
 
+def _route_evidence(
+    snapshot: TrainSnapshot,
+    mode: EvidenceMode,
+    reason: str,
+) -> RailwayEvidence:
+    """Provide complete synthetic route evidence, including station dwell."""
+
+    request = _sample_request(DataMode.LIVE)
+
+    leg = next(
+        leg
+        for leg in request.legs
+        if leg.train_number == snapshot.train_number
+        and leg.origin_start_date == snapshot.origin_start_date
+    )
+
+    inbound = leg.to_station == request.connection_station
+
+    train_time = snapshot.scheduled_arrival
+
+    assert train_time is not None
+
+    if inbound:
+        interchange = snapshot.model_copy(
+            update={
+                "stop_sequence": leg.to_stop_sequence,
+                "scheduled_departure": train_time + timedelta(minutes=2),
+            }
+        )
+
+        origin = snapshot.model_copy(
+            update={
+                "station_code": leg.from_station,
+                "stop_sequence": leg.from_stop_sequence,
+                "scheduled_arrival": None,
+                "scheduled_departure": train_time - timedelta(hours=2),
+            }
+        )
+
+        snapshots = (origin, interchange)
+
+    else:
+        interchange = snapshot.model_copy(
+            update={
+                "stop_sequence": leg.from_stop_sequence,
+                "scheduled_arrival": train_time - timedelta(minutes=2),
+            }
+        )
+
+        destination = snapshot.model_copy(
+            update={
+                "station_code": leg.to_station,
+                "stop_sequence": leg.to_stop_sequence,
+                "scheduled_arrival": train_time + timedelta(hours=3),
+                "scheduled_departure": None,
+            }
+        )
+
+        snapshots = (interchange, destination)
+
+    return RailwayEvidence(
+        snapshot=interchange,
+        mode=mode,
+        reason=reason,
+        run_snapshots=snapshots,
+    )
+
+
 def test_live_disabled_fails_closed() -> None:
     replay = ReplayJourneyResolver(fixture_path=NORMAL_FIXTURE, enabled=True)
     resolver = CompositeJourneyResolver(
@@ -135,7 +204,7 @@ def test_live_with_cached_leg_downgrades_mode_and_sets_unknown_risk() -> None:
     req = _sample_request(DataMode.LIVE)
     leg0, leg1 = req.legs[0], req.legs[1]
     refresh.get_evidence.side_effect = [
-        RailwayEvidence(
+        _route_evidence(
             snapshot=_snapshot(
                 leg0.train_number,
                 req.connection_station,
@@ -144,7 +213,7 @@ def test_live_with_cached_leg_downgrades_mode_and_sets_unknown_risk() -> None:
             mode=EvidenceMode.LIVE,
             reason="fresh",
         ),
-        RailwayEvidence(
+        _route_evidence(
             snapshot=_snapshot(
                 leg1.train_number,
                 req.connection_station,
@@ -268,7 +337,7 @@ def test_both_legs_live_succeeds() -> None:
 
     # Both legs return LIVE evidence
     refresh.get_evidence.side_effect = [
-        RailwayEvidence(
+        _route_evidence(
             snapshot=_snapshot(
                 leg0.train_number,
                 req.connection_station,
@@ -277,7 +346,7 @@ def test_both_legs_live_succeeds() -> None:
             mode=EvidenceMode.LIVE,
             reason="REFRESH_SUCCEEDED",
         ),
-        RailwayEvidence(
+        _route_evidence(
             snapshot=_snapshot(
                 leg1.train_number,
                 req.connection_station,
@@ -317,7 +386,7 @@ def test_both_legs_cached_produces_cached_mode() -> None:
 
     # Both legs return CACHED evidence
     refresh.get_evidence.side_effect = [
-        RailwayEvidence(
+        _route_evidence(
             snapshot=_snapshot(
                 leg0.train_number,
                 req.connection_station,
@@ -326,7 +395,7 @@ def test_both_legs_cached_produces_cached_mode() -> None:
             mode=EvidenceMode.CACHED,
             reason="NOT_DUE",
         ),
-        RailwayEvidence(
+        _route_evidence(
             snapshot=_snapshot(
                 leg1.train_number,
                 req.connection_station,
@@ -395,7 +464,7 @@ def test_independent_leg_resolution() -> None:
     # Create separate snapshots for each leg with matching train numbers
     def make_evidence(call_number: int):
         leg = req.legs[call_number]
-        return RailwayEvidence(
+        return _route_evidence(
             snapshot=_snapshot(
                 leg.train_number,
                 req.connection_station,
@@ -471,12 +540,12 @@ def test_stale_cached_evidence_marked_limited() -> None:
         )
 
     refresh.get_evidence.side_effect = [
-        RailwayEvidence(
+        _route_evidence(
             snapshot=make_stale_snapshot(leg0.train_number, leg0.origin_start_date),
             mode=EvidenceMode.CACHED,
             reason="STALE_BUT_RETAINED",
         ),
-        RailwayEvidence(
+        _route_evidence(
             snapshot=make_stale_snapshot(leg1.train_number, leg1.origin_start_date),
             mode=EvidenceMode.CACHED,
             reason="STALE_BUT_RETAINED",
@@ -495,6 +564,288 @@ def test_stale_cached_evidence_marked_limited() -> None:
     # Verify CACHED mode (stale data degrades quality)
     assert journey.data_mode == DataMode.CACHED
     # Engine may classify as INSUFFICIENT or LIMITED depending on staleness
-    assert journey.assessment.evidence_quality in (EvidenceQuality.LIMITED, EvidenceQuality.INSUFFICIENT)
+    assert journey.assessment.evidence_quality in (
+        EvidenceQuality.LIMITED,
+        EvidenceQuality.INSUFFICIENT,
+    )
     assert journey.legs[0].interchange_snapshot.freshness == Freshness.STALE
     assert journey.legs[1].interchange_snapshot.freshness == Freshness.STALE
+
+
+def test_deferred_second_leg_preserves_retry_deadline() -> None:
+    now = datetime(2026, 12, 18, 5, 0, tzinfo=UTC)
+
+    req = _sample_request(DataMode.LIVE)
+    leg = req.legs[0]
+
+    refresh = MagicMock()
+
+    refresh.get_evidence.side_effect = [
+        RailwayEvidence(
+            snapshot=_snapshot(
+                leg.train_number,
+                req.connection_station,
+                leg.origin_start_date,
+            ),
+            mode=EvidenceMode.CACHED,
+            reason="CADENCE_WAIT",
+            refresh_after_epoch=int(now.timestamp()) + 300,
+        ),
+        RailwayEvidence(
+            snapshot=None,
+            mode=EvidenceMode.UNAVAILABLE,
+            reason="QUOTA_DEFERRED",
+            refresh_after_epoch=int(now.timestamp()) + 60,
+        ),
+    ]
+
+    resolver = CompositeJourneyResolver(
+        replay_resolver=ReplayJourneyResolver(
+            fixture_path=NORMAL_FIXTURE,
+            enabled=True,
+        ),
+        refresh_service=refresh,
+        live_enabled=True,
+    )
+
+    with pytest.raises(JourneyDataUnavailableError) as error:
+        resolver(req, "j_retry_deadline", now)
+
+    # Only the unavailable train controls when the request should retry.
+    assert error.value.retry_after_seconds == 60
+    assert refresh.get_evidence.call_count == 2
+
+
+def _complete_evidence_pair(request):
+    return [
+        _route_evidence(
+            snapshot=_snapshot(
+                leg.train_number,
+                request.connection_station,
+                leg.origin_start_date,
+            ),
+            mode=EvidenceMode.LIVE,
+            reason="REFRESH_SUCCEEDED",
+        )
+        for leg in request.legs
+    ]
+
+
+def _resolve_with_evidence(request, evidences):
+    refresh = MagicMock()
+    refresh.get_evidence.side_effect = evidences
+
+    resolver = CompositeJourneyResolver(
+        replay_resolver=ReplayJourneyResolver(
+            fixture_path=NORMAL_FIXTURE,
+            enabled=True,
+        ),
+        refresh_service=refresh,
+        live_enabled=True,
+    )
+
+    return resolver(
+        request,
+        "j_itinerary_regression",
+        datetime(2026, 12, 18, 5, 0, tzinfo=UTC),
+    )
+
+
+def test_complete_itinerary_uses_boarding_and_destination_times():
+    request = _sample_request(DataMode.LIVE)
+    evidences = _complete_evidence_pair(request)
+
+    journey = _resolve_with_evidence(request, evidences)
+
+    inbound, outbound = journey.legs
+
+    assert inbound.scheduled_departure == datetime(2026, 12, 18, 4, 0, tzinfo=UTC)
+
+    assert inbound.scheduled_arrival == datetime(2026, 12, 18, 6, 0, tzinfo=UTC)
+
+    assert outbound.scheduled_departure == datetime(2026, 12, 18, 6, 0, tzinfo=UTC)
+
+    assert outbound.scheduled_arrival == datetime(2026, 12, 18, 9, 0, tzinfo=UTC)
+
+    assert inbound.interchange_snapshot.scheduled_departure > (
+        inbound.scheduled_arrival
+    )
+
+    assert outbound.interchange_snapshot.scheduled_arrival < (
+        outbound.scheduled_departure
+    )
+
+
+def test_itinerary_supports_overnight_boarding():
+    from dataclasses import replace
+
+    request = _sample_request(DataMode.LIVE)
+    evidences = _complete_evidence_pair(request)
+
+    origin, interchange = evidences[0].run_snapshots
+
+    origin = origin.model_copy(
+        update={"scheduled_departure": datetime(2026, 12, 17, 16, 30, tzinfo=UTC)}
+    )
+
+    evidences[0] = replace(
+        evidences[0],
+        run_snapshots=(origin, interchange),
+    )
+
+    journey = _resolve_with_evidence(request, evidences)
+
+    assert journey.legs[0].scheduled_departure.date() == date(2026, 12, 17)
+
+    assert journey.legs[0].scheduled_arrival.date() == date(2026, 12, 18)
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        "missing_route",
+        "missing_origin",
+        "missing_destination",
+        "missing_departure",
+        "missing_arrival",
+        "wrong_run_date",
+        "wrong_interchange",
+        "inconsistent_timetable",
+        "missing_sequence",
+    ],
+)
+def test_incomplete_itinerary_fails_closed(failure):
+    from dataclasses import replace
+
+    request = _sample_request(DataMode.LIVE)
+    evidences = _complete_evidence_pair(request)
+
+    inbound = evidences[0]
+    origin, interchange = inbound.run_snapshots
+
+    if failure == "missing_route":
+        inbound = replace(inbound, run_snapshots=())
+
+    elif failure == "missing_origin":
+        inbound = replace(
+            inbound,
+            run_snapshots=(interchange,),
+        )
+
+    elif failure == "missing_destination":
+        inbound = replace(
+            inbound,
+            run_snapshots=(origin,),
+        )
+
+    elif failure == "missing_departure":
+        origin = origin.model_copy(update={"scheduled_departure": None})
+        inbound = replace(
+            inbound,
+            run_snapshots=(origin, interchange),
+        )
+
+    elif failure == "missing_arrival":
+        interchange = interchange.model_copy(update={"scheduled_arrival": None})
+        inbound = replace(
+            inbound,
+            snapshot=interchange,
+            run_snapshots=(origin, interchange),
+        )
+
+    elif failure == "wrong_run_date":
+        inbound = replace(
+            inbound,
+            snapshot=interchange.model_copy(
+                update={"origin_start_date": date(2026, 12, 16)}
+            ),
+        )
+
+    elif failure == "wrong_interchange":
+        inbound = replace(
+            inbound,
+            snapshot=interchange.model_copy(update={"station_code": "NDLS"}),
+        )
+
+    elif failure == "inconsistent_timetable":
+        origin = origin.model_copy(
+            update={
+                "scheduled_departure": interchange.scheduled_arrival
+                + timedelta(minutes=10)
+            }
+        )
+        inbound = replace(
+            inbound,
+            run_snapshots=(origin, interchange),
+        )
+
+    elif failure == "missing_sequence":
+        request.legs[0].from_stop_sequence = None
+        origin = origin.model_copy(update={"stop_sequence": None})
+        inbound = replace(
+            inbound,
+            run_snapshots=(origin, interchange),
+        )
+
+    evidences[0] = inbound
+
+    with pytest.raises(JourneyDataUnavailableError):
+        _resolve_with_evidence(request, evidences)
+
+
+def test_ambiguous_boarding_station_is_rejected():
+    from dataclasses import replace
+
+    request = _sample_request(DataMode.LIVE)
+    evidences = _complete_evidence_pair(request)
+
+    request.legs[0].from_stop_sequence = None
+
+    origin, interchange = evidences[0].run_snapshots
+
+    duplicate = origin.model_copy(update={"stop_sequence": 4})
+
+    evidences[0] = replace(
+        evidences[0],
+        run_snapshots=(origin, duplicate, interchange),
+    )
+
+    with pytest.raises(InvalidConnectionError):
+        _resolve_with_evidence(request, evidences)
+
+
+def test_reverse_route_is_rejected():
+    from dataclasses import replace
+
+    request = _sample_request(DataMode.LIVE)
+    evidences = _complete_evidence_pair(request)
+
+    request.legs[0].from_stop_sequence = None
+
+    origin, interchange = evidences[0].run_snapshots
+
+    origin = origin.model_copy(update={"stop_sequence": 99})
+
+    evidences[0] = replace(
+        evidences[0],
+        run_snapshots=(interchange, origin),
+    )
+
+    with pytest.raises(InvalidConnectionError):
+        _resolve_with_evidence(request, evidences)
+
+
+def test_unique_stop_sequences_are_resolved_automatically():
+    request = _sample_request(DataMode.LIVE)
+    evidences = _complete_evidence_pair(request)
+
+    for leg in request.legs:
+        leg.from_stop_sequence = None
+        leg.to_stop_sequence = None
+
+    journey = _resolve_with_evidence(request, evidences)
+
+    assert journey.legs[0].from_stop_sequence == 0
+    assert journey.legs[0].to_stop_sequence == 8
+    assert journey.legs[1].from_stop_sequence == 2
+    assert journey.legs[1].to_stop_sequence == 10

@@ -38,6 +38,8 @@ class RailwayEvidence:
     mode: EvidenceMode
     reason: str
     refresh_after_epoch: int | None = None
+    # Complete normalized run for validating scheduled journey endpoints.
+    run_snapshots: tuple[TrainSnapshot, ...] = ()
 
 
 def _utc_now() -> datetime:
@@ -146,6 +148,8 @@ class RailwayRefreshService:
         station_code: str,
         stop_sequence: int | None,
         reason: str,
+        *,
+        retry_after_epoch: int | None = None,
     ) -> RailwayEvidence:
         now = self.clock()
 
@@ -164,17 +168,29 @@ class RailwayRefreshService:
             else None
         )
 
+        now_epoch = int(now.timestamp())
+        retry_epoch = max(
+            retry_after_epoch or 0,
+            cached.refresh_after_epoch if cached is not None else 0,
+        )
+        refresh_after = retry_epoch if retry_epoch > now_epoch else None
+        run_snapshots = cached.snapshots if cached is not None else ()
+
         if snapshot is None:
             return RailwayEvidence(
                 snapshot=None,
                 mode=EvidenceMode.UNAVAILABLE,
                 reason=reason,
+                refresh_after_epoch=refresh_after,
+                run_snapshots=run_snapshots,
             )
 
         return RailwayEvidence(
             snapshot=reassess_freshness(snapshot, now),
             mode=EvidenceMode.CACHED,
             reason=reason,
+            refresh_after_epoch=refresh_after,
+            run_snapshots=run_snapshots,
         )
 
     def get_evidence(
@@ -218,6 +234,7 @@ class RailwayRefreshService:
                 station_code,
                 stop_sequence,
                 decision.reason.value,
+                retry_after_epoch=decision.next_refresh_epoch,
             )
 
         lease = self.cache.claim(run, now_epoch)
@@ -228,6 +245,7 @@ class RailwayRefreshService:
                 station_code,
                 stop_sequence,
                 "REFRESH_IN_PROGRESS_OR_DEFERRED",
+                retry_after_epoch=now_epoch + 5,
             )
 
         reservation_time = self.clock()
@@ -369,6 +387,7 @@ class RailwayRefreshService:
                 snapshot=None,
                 mode=EvidenceMode.UNAVAILABLE,
                 reason="STATION_EVIDENCE_MISSING_OR_AMBIGUOUS",
+                run_snapshots=merged,
             )
 
         latest = _find_snapshot(
@@ -394,4 +413,5 @@ class RailwayRefreshService:
                 if mode == EvidenceMode.LIVE
                 else "STRONGER_CACHED_EVIDENCE_RETAINED"
             ),
+            run_snapshots=merged,
         )

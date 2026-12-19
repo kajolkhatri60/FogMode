@@ -96,6 +96,8 @@ Resources:
           - Authorization
           - Content-Type
           - Idempotency-Key
+        ExposeHeaders:
+          - Retry-After
         AllowMethods:
           - GET
           - POST
