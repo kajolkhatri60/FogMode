@@ -529,7 +529,54 @@ guaranteed to have corresponding replay monitoring fixtures.
   operating dates or available tickets.
 - Live two-leg cloud monitoring remains unverified and disabled.
 - Station navigation is simulated, not physically validated.
-- Ticket booking, porter booking, journey switching and public
-  family-sharing endpoints are not implemented by this release.
+- Actual railway ticket purchases and real porter dispatch remain outside the MVP.
 - Raw and derived third-party datasets are not distributed until
   permissions and licensing are established.
+
+## Final MVP backend extensions
+
+These implemented extensions supersede earlier proposed-only contracts.
+
+| Method | Route | Purpose |
+|---|---|---|
+| POST | /v1/journeys/{id}/switch | Replace monitored replay connection |
+| POST | /v1/journeys/{id}/porter-bookings | Create simulated porter assistance |
+| GET | /v1/journeys/{id}/porter-bookings/{booking_id} | Retrieve assistance status |
+| POST | /v1/journeys/{id}/porter-bookings/{booking_id}/verify | Verify demo pickup OTP |
+| PATCH | /v1/journeys/{id}/porter-bookings/{booking_id} | Complete or cancel assistance |
+| POST | /v1/journeys/{id}/share | Create expiring read-only access |
+| DELETE | /v1/journeys/{id}/share/{share_id} | Revoke family access |
+| GET | /v1/shared/journey | Retrieve restricted shared dashboard |
+| POST | /v1/journeys/{id}/feedback | Submit unverified passenger observation |
+
+### Integration rules
+
+- Switch requests contain `option_id` and `expected_version`.
+- Rescue responses contain `journey_version`, `data_mode`,
+  and train-specific alternative identifiers.
+- Switching supports replay alternatives only.
+- A repeated switch using an outdated version returns HTTP 409.
+- Switching changes monitoring, not railway reservations.
+- Porter requests contain `option_id` and `expected_version`.
+- Porter assistance is explicitly simulated.
+- One demo assistance booking is allowed per journey.
+- Creation returns `demo_otp` once for demonstration purposes.
+- OTP verification expires after ten minutes and allows at most five attempts.
+- Assistance status transitions are CONFIRMED, IN_PROGRESS,
+  COMPLETED, CANCELLED, EXPIRED or UNAVAILABLE.
+- Sharing requests contain `expires_in_seconds` (60 to 86400).
+- Share credentials are returned on creation only.
+- Shared access uses a separate bearer token and is read-only.
+- The share token should be placed in a URL fragment, not a query string.
+- Feedback requires an Idempotency-Key header.
+- Feedback fields include `type`, `station_code`, `observed_at`,
+  and either `duration_seconds` or `condition`.
+- Feedback remains PENDING_REVIEW and does not automatically
+  change risk calibration or station routing.
+
+### Release verification
+
+- 592 local automated tests passed.
+- Ruff checks passed.
+- SAM template validation passed.
+- Final cloud deployment and endpoint smoke testing remain release gates.

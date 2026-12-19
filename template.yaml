@@ -119,6 +119,7 @@ Resources:
           - GET
           - POST
           - PATCH
+          - DELETE
           - OPTIONS
         MaxAge: 600
 
@@ -261,6 +262,87 @@ Resources:
             ApiId: !Ref JourneyHttpApi
             Path: /v1/navigation/route
             Method: GET
+            PayloadFormatVersion: '2.0'
+
+
+
+        CreatePorterBooking:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/porter-bookings
+            Method: POST
+            PayloadFormatVersion: '2.0'
+
+
+        GetPorterBooking:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/porter-bookings/{booking_id}
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+
+        VerifyPorterBooking:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/porter-bookings/{booking_id}/verify
+            Method: POST
+            PayloadFormatVersion: '2.0'
+
+
+        UpdatePorterBooking:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/porter-bookings/{booking_id}
+            Method: PATCH
+            PayloadFormatVersion: '2.0'
+
+
+        CreateFamilyShare:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/share
+            Method: POST
+            PayloadFormatVersion: '2.0'
+
+
+        RevokeFamilyShare:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/share/{share_id}
+            Method: DELETE
+            PayloadFormatVersion: '2.0'
+
+
+        GetSharedJourney:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/shared/journey
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+
+        CreatePassengerFeedback:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/feedback
+            Method: POST
+            PayloadFormatVersion: '2.0'
+
+        SwitchJourney:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/{journey_id}/switch
+            Method: POST
             PayloadFormatVersion: '2.0'
 
         GetJourneyRescue:

@@ -15,6 +15,10 @@ from backend.repositories.journey import (
     DynamoJourneyRepository,
     hash_owner_token,
 )
+from backend.services.journey_switch import (
+    InvalidSwitchError,
+    prepare_switch,
+)
 
 
 class JourneyNotFoundError(Exception):
@@ -44,15 +48,15 @@ def creation_identity(
     ):
         raise ValueError("Invalid idempotency key.")
 
-    material = json.dumps([
-        hash_owner_token(owner_token),
-        "POST /v1/journeys",
-        idempotency_key,
-    ])
+    material = json.dumps(
+        [
+            hash_owner_token(owner_token),
+            "POST /v1/journeys",
+            idempotency_key,
+        ]
+    )
 
-    digest = hashlib.sha256(
-        material.encode("utf-8")
-    ).hexdigest()
+    digest = hashlib.sha256(material.encode("utf-8")).hexdigest()
 
     return f"j_{digest}"
 
@@ -66,9 +70,7 @@ def creation_request_hash(request: CreateJourneyRequest) -> str:
         separators=(",", ":"),
     )
 
-    return hashlib.sha256(
-        canonical.encode("utf-8")
-    ).hexdigest()
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 class JourneyService:
@@ -86,6 +88,7 @@ class JourneyService:
         self.repository = repository
         self.resolver = resolver
         self.clock = clock
+        self.activity_table = None
 
     def create(
         self,
@@ -152,9 +155,7 @@ class JourneyService:
             ) from error
 
         if original is None:
-            raise JourneyConflictError(
-                "Journey creation could not be confirmed."
-            )
+            raise JourneyConflictError("Journey creation could not be confirmed.")
 
         return original
 
@@ -174,6 +175,44 @@ class JourneyService:
 
         return journey
 
+    def switch(
+        self,
+        journey_id: str,
+        owner_token: str,
+        option_id: str,
+        expected_version: int,
+    ) -> JourneyResponse:
+        """Switch an active journey to a validated replay alternative."""
+
+        current = self.get(journey_id, owner_token)
+
+        if (
+            current.version != expected_version
+            or current.status != JourneyStatus.ACTIVE
+        ):
+            raise JourneyConflictError("Journey changed before switching.")
+
+        now = self.clock()
+
+        try:
+            updated = prepare_switch(current, option_id, now)
+        except InvalidSwitchError as error:
+            raise JourneyConflictError(
+                "Alternative is no longer selectable."
+            ) from error
+
+        committed = self.repository.replace_connection(
+            current,
+            updated,
+            owner_token,
+            int(now.timestamp()),
+        )
+
+        if not committed:
+            raise JourneyConflictError("Journey changed during switching.")
+
+        return updated
+
     def end(
         self,
         journey_id: str,
@@ -190,9 +229,7 @@ class JourneyService:
             current.version != expected_version
             or current.status != JourneyStatus.ACTIVE
         ):
-            raise JourneyConflictError(
-                "Journey has changed or is no longer active."
-            )
+            raise JourneyConflictError("Journey has changed or is no longer active.")
 
         updated = self.repository.cancel(
             journey_id,
@@ -203,8 +240,6 @@ class JourneyService:
         )
 
         if updated is None:
-            raise JourneyConflictError(
-                "Journey changed during the update."
-            )
+            raise JourneyConflictError("Journey changed during the update.")
 
         return updated

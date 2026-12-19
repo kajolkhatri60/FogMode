@@ -270,6 +270,90 @@ class DynamoJourneyRepository:
 
         return _decode_journey(response["Attributes"])
 
+    def replace_connection(
+        self,
+        previous: JourneyResponse,
+        updated: JourneyResponse,
+        owner_token: str,
+        now_epoch: int,
+    ) -> bool:
+        """Atomically replace an owned replay connection."""
+
+        updated = JourneyResponse.model_validate_json(updated.model_dump_json())
+
+        if (
+            updated.journey_id != previous.journey_id
+            or updated.version != previous.version + 1
+            or updated.created_at != previous.created_at
+            or updated.passenger_profile != previous.passenger_profile
+            or updated.connection_station != previous.connection_station
+            or updated.legs[0] != previous.legs[0]
+            or updated.legs[1].to_station != previous.legs[1].to_station
+            or updated.status != JourneyStatus.ACTIVE
+            or updated.data_mode.value != "REPLAY"
+            or previous.data_mode.value != "REPLAY"
+            or updated.next_evaluation_at is None
+        ):
+            raise ValueError("Invalid replacement journey.")
+
+        due = int(updated.next_evaluation_at.timestamp())
+
+        if due <= now_epoch:
+            raise ValueError("Invalid monitoring deadline.")
+
+        public = _encode_journey(updated)
+
+        try:
+            self.table.update_item(
+                Key={"journey_id": previous.journey_id},
+                UpdateExpression=(
+                    "SET #legs = :legs, "
+                    "#assessment = :assessment, "
+                    "#version = :new_version, "
+                    "updated_at = :updated, "
+                    "next_evaluation_at = :evaluation, "
+                    "monitor_due_at = :due, "
+                    "latest_alert = :null "
+                    "REMOVE lease_id, lease_until_epoch"
+                ),
+                ConditionExpression=(
+                    "owner_hash = :owner "
+                    "AND #version = :expected "
+                    "AND #status = :active "
+                    "AND data_mode = :replay "
+                    "AND monitor_until_epoch >= :due "
+                    "AND attribute_exists(monitor_pk) "
+                    "AND (attribute_not_exists(lease_until_epoch) "
+                    "OR lease_until_epoch <= :now)"
+                ),
+                ExpressionAttributeNames={
+                    "#legs": "legs",
+                    "#assessment": "assessment",
+                    "#version": "version",
+                    "#status": "status",
+                },
+                ExpressionAttributeValues={
+                    ":legs": public["legs"],
+                    ":assessment": public["assessment"],
+                    ":new_version": updated.version,
+                    ":updated": public["updated_at"],
+                    ":evaluation": public["next_evaluation_at"],
+                    ":due": due,
+                    ":null": None,
+                    ":owner": hash_owner_token(owner_token),
+                    ":expected": previous.version,
+                    ":active": "ACTIVE",
+                    ":replay": "REPLAY",
+                    ":now": now_epoch,
+                },
+            )
+        except ClientError as error:
+            if _conditional_failure(error):
+                return False
+            raise
+
+        return True
+
     def query_due_page(
         self,
         shard: int,

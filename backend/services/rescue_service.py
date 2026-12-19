@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from hashlib import sha256
 from typing import Literal
 
 from backend.models.assessment import RiskLevel
@@ -27,6 +28,7 @@ class RescueRecommendation:
     arrival_at: datetime | None
     summary: str
     caveat: str
+    train_number: str | None = None
 
 
 @dataclass(frozen=True)
@@ -39,6 +41,31 @@ class RescuePlanResult:
     ticket_availability_verified: bool
     disclaimer: str
     options: list[RescueRecommendation]
+    journey_version: int
+    data_mode: DataMode
+
+
+def alternative_option_id(
+    journey: JourneyResponse,
+    train_number: str,
+    origin: str,
+    destination: str,
+    departure: datetime,
+    arrival: datetime,
+) -> str:
+    """Bind an alternative to its dated service and journey version."""
+    material = "|".join(
+        (
+            journey.journey_id,
+            str(journey.version),
+            train_number,
+            origin,
+            destination,
+            departure.isoformat(),
+            arrival.isoformat(),
+        )
+    )
+    return "rescue_alt_" + sha256(material.encode()).hexdigest()[:32]
 
 
 def build_rescue_plan(
@@ -140,7 +167,7 @@ def build_rescue_plan(
 
     supplied = sorted(supplied, key=lambda item: item[3])
 
-    for idx, (train_no, orig, dest, dep_at, arr_at, _) in enumerate(supplied):
+    for train_no, orig, dest, dep_at, arr_at, _ in supplied:
         if (
             orig != station
             or dest != outbound_leg.to_station
@@ -160,16 +187,17 @@ def build_rescue_plan(
 
         options.append(
             RescueRecommendation(
-                option_id=f"rescue_alt_{idx}",
+                option_id=alternative_option_id(
+                    journey, train_no, orig, dest, dep_at, arr_at
+                ),
+                train_number=train_no,
                 title=(
                     f"Demo service {train_no}"
                     if replay
                     else f"Scheduled alternative {train_no}"
                 ),
                 kind="ALTERNATE_TRAIN",
-                feasible=(
-                    replay and alt_buffer_sec is not None and alt_buffer_sec >= 0
-                ),
+                feasible=(replay and alt_buffer_sec is not None and alt_buffer_sec > 0),
                 buffer_seconds=alt_buffer_sec,
                 departure_station=orig,
                 arrival_station=dest,
@@ -204,4 +232,6 @@ def build_rescue_plan(
             "seat availability are not verified."
         ),
         options=options,
+        journey_version=journey.version,
+        data_mode=journey.data_mode,
     )

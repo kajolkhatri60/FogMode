@@ -27,6 +27,10 @@ from backend.repositories.journey import (
     DynamoJourneyRepository,
     hash_owner_token,
 )
+from backend.services.family_sharing import (
+    FamilySharingService,
+    ShareError,
+)
 from backend.services.journey import (
     IdempotencyConflictError,
     JourneyConflictError,
@@ -35,6 +39,15 @@ from backend.services.journey import (
     creation_identity,
 )
 from backend.services.live_resolver import CompositeJourneyResolver
+from backend.services.passenger_feedback import (
+    FeedbackError,
+    FeedbackRequest,
+    PassengerFeedbackService,
+)
+from backend.services.porter_service import (
+    PorterError,
+    PorterService,
+)
 from backend.services.replay_resolver import (
     InvalidConnectionError,
     JourneyDataUnavailableError,
@@ -44,6 +57,46 @@ from backend.services.replay_resolver import (
 logger = logging.getLogger(__name__)
 
 MAX_BODY_BYTES = 64 * 1024
+
+
+class CreateShareRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    expires_in_seconds: int = Field(
+        default=3600,
+        strict=True,
+        ge=60,
+        le=86400,
+    )
+
+
+class PorterRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    option_id: str = Field(min_length=1, max_length=128)
+    expected_version: int = Field(strict=True, ge=1)
+
+
+class PorterVerifyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    otp: str = Field(pattern=r"^[0-9]{6}$")
+
+
+class PorterUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["CANCELLED", "COMPLETED"]
+
+
+class SwitchJourneyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    option_id: str = Field(
+        min_length=1,
+        max_length=128,
+    )
+    expected_version: int = Field(strict=True, ge=1)
 
 
 class EndJourneyRequest(BaseModel):
@@ -212,6 +265,31 @@ def handle_request(
         replay_route = path == "/v1/replay/scenarios"
         rescue_match = re.fullmatch(r"/v1/journeys/([A-Za-z0-9_-]{1,128})/rescue", path)
         match = re.fullmatch(r"/v1/journeys/([A-Za-z0-9_-]{1,128})", path)
+        switch_match = re.fullmatch(
+            r"/v1/journeys/([A-Za-z0-9_-]{1,128})/switch",
+            path,
+        )
+
+        porter_match = re.fullmatch(
+            r"/v1/journeys/([A-Za-z0-9_-]{1,128})"
+            r"/porter-bookings"
+            r"(?:/([a-f0-9]{32})(/verify)?)?",
+            path,
+        )
+
+        shared_route = path == "/v1/shared/journey"
+
+        share_match = re.fullmatch(
+            r"/v1/journeys/([A-Za-z0-9_-]{1,128})"
+            r"/share(?:/([a-f0-9]{64}))?",
+            path,
+        )
+
+        feedback_match = re.fullmatch(
+            r"/v1/journeys/([A-Za-z0-9_-]{1,128})/feedback",
+            path,
+        )
+
         if (
             not collection
             and not replay_route
@@ -219,6 +297,11 @@ def handle_request(
             and not journey_search_route
             and not navigation_search_route
             and rescue_match is None
+            and switch_match is None
+            and porter_match is None
+            and not shared_route
+            and share_match is None
+            and feedback_match is None
             and match is None
         ):
             raise ApiError(404, "NOT_FOUND", "Endpoint not found.")
@@ -303,6 +386,215 @@ def handle_request(
                     "plan_b_recommended": step.plan_b_recommended,
                     "assessment": assessment.model_dump(mode="json"),
                 },
+            )
+
+        if shared_route or share_match is not None:
+            if service.activity_table is None:
+                raise ApiError(503, "DATA_UNAVAILABLE", "Sharing unavailable.")
+
+            sharing = FamilySharingService(
+                service.activity_table,
+                service.repository.table,
+            )
+
+            epoch = int(service.clock().timestamp())
+
+            try:
+                if shared_route and method == "GET":
+                    return _response(
+                        200,
+                        sharing.read(owner_token, epoch),
+                    )
+
+                if share_match is not None:
+                    journey_id, share_id = share_match.groups()
+
+                    journey = service.get(journey_id, owner_token)
+
+                    if share_id is None and method == "POST":
+                        request = CreateShareRequest.model_validate(_parse_body(event))
+                        return _response(
+                            201,
+                            sharing.create(
+                                journey,
+                                owner_token,
+                                request.expires_in_seconds,
+                                epoch,
+                            ),
+                        )
+
+                    if share_id and method == "DELETE":
+                        sharing.revoke(
+                            journey_id,
+                            owner_token,
+                            share_id,
+                        )
+                        return {
+                            "statusCode": 204,
+                            "headers": {"Cache-Control": "no-store"},
+                            "body": "",
+                        }
+
+            except ValidationError as error:
+                raise ApiError(
+                    400, "INVALID_REQUEST", "Invalid sharing request."
+                ) from error
+
+            except ShareError as error:
+                raise ApiError(
+                    error.status,
+                    "SHARE_UNAVAILABLE",
+                    str(error),
+                ) from error
+
+            raise ApiError(405, "METHOD_NOT_ALLOWED", "Method not allowed.")
+
+        if feedback_match is not None:
+            if method != "POST":
+                raise ApiError(405, "METHOD_NOT_ALLOWED", "Method not allowed.")
+
+            journey_id = feedback_match.group(1)
+            journey = service.get(journey_id, owner_token)
+
+            if service.activity_table is None:
+                raise ApiError(503, "DATA_UNAVAILABLE", "Feedback unavailable.")
+
+            key = headers.get("idempotency-key", "")
+
+            try:
+                creation_identity(owner_token, key)
+
+                request = FeedbackRequest.model_validate(_parse_body(event))
+
+            except (ValidationError, ValueError) as error:
+                raise ApiError(
+                    400, "INVALID_REQUEST", "Invalid feedback request."
+                ) from error
+
+            try:
+                feedback = PassengerFeedbackService(service.activity_table).submit(
+                    journey,
+                    request,
+                    owner_token,
+                    key,
+                    service.clock(),
+                )
+
+            except FeedbackError as error:
+                raise ApiError(
+                    error.status,
+                    "FEEDBACK_ERROR",
+                    str(error),
+                ) from error
+
+            return _response(202, feedback)
+
+        if porter_match is not None:
+            journey_id, booking_id, verify_route = porter_match.groups()
+
+            journey = service.get(journey_id, owner_token)
+
+            if service.activity_table is None:
+                raise ApiError(
+                    503,
+                    "DATA_UNAVAILABLE",
+                    "Assistance service unavailable.",
+                )
+
+            porter = PorterService(service.activity_table)
+            now = service.clock()
+            epoch = int(now.timestamp())
+
+            try:
+                if booking_id is None and method == "POST":
+                    request = PorterRequest.model_validate(_parse_body(event))
+                    return _response(
+                        201,
+                        porter.request(
+                            journey,
+                            request.option_id,
+                            request.expected_version,
+                            now,
+                        ),
+                    )
+
+                if booking_id and verify_route and method == "POST":
+                    request = PorterVerifyRequest.model_validate(_parse_body(event))
+                    return _response(
+                        200,
+                        porter.verify(
+                            journey,
+                            booking_id,
+                            request.otp,
+                            epoch,
+                        ),
+                    )
+
+                if booking_id and not verify_route:
+                    if method == "GET":
+                        return _response(
+                            200,
+                            porter.get(journey_id, booking_id, epoch),
+                        )
+
+                    if method == "PATCH":
+                        request = PorterUpdateRequest.model_validate(_parse_body(event))
+                        return _response(
+                            200,
+                            porter.update_status(
+                                journey_id,
+                                booking_id,
+                                request.status,
+                                epoch,
+                            ),
+                        )
+
+            except ValidationError as error:
+                raise ApiError(
+                    400, "INVALID_REQUEST", "Invalid assistance request."
+                ) from error
+
+            except PorterError as error:
+                codes = {
+                    400: "INVALID_REQUEST",
+                    404: "NOT_FOUND",
+                    409: "BOOKING_CONFLICT",
+                }
+                raise ApiError(
+                    error.status,
+                    codes.get(error.status, "ASSISTANCE_ERROR"),
+                    str(error),
+                ) from error
+
+            raise ApiError(405, "METHOD_NOT_ALLOWED", "Method not allowed.")
+
+        if switch_match is not None:
+            if method != "POST":
+                raise ApiError(
+                    405,
+                    "METHOD_NOT_ALLOWED",
+                    "Method not allowed.",
+                )
+
+            try:
+                request = SwitchJourneyRequest.model_validate(_parse_body(event))
+            except ValidationError as error:
+                raise ApiError(
+                    400,
+                    "INVALID_REQUEST",
+                    "Invalid journey switch request.",
+                ) from error
+
+            updated = service.switch(
+                switch_match.group(1),
+                owner_token,
+                request.option_id,
+                request.expected_version,
+            )
+
+            return _response(
+                200,
+                updated.model_dump(mode="json"),
             )
 
         if rescue_match is not None:
@@ -609,10 +901,17 @@ def _build_service() -> JourneyService:
         live_enabled=live_requested and refresh_service is not None,
     )
 
-    return JourneyService(
+    service = JourneyService(
         repository=repository,
         resolver=resolver,
     )
+
+    activity_table_name = os.environ.get("ACTIVITY_TABLE_NAME")
+
+    if activity_table_name:
+        service.activity_table = dynamodb_resource.Table(activity_table_name)
+
+    return service
 
 
 def lambda_handler(

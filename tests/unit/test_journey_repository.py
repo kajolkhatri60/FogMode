@@ -661,3 +661,128 @@ def test_monitor_worker_persists_published_alert(
 
     assert worker.run_once().claimed == 0
     assert activity.scan()["Count"] == 1
+
+
+def test_switch_connection_persists_and_remains_monitored(repository, journey):
+    from unittest.mock import MagicMock
+
+    from backend.handlers.journey_api import handle_request
+    from backend.services.journey import JourneyService
+    from backend.services.rescue_service import build_rescue_plan
+
+    now = datetime.fromtimestamp(NOW, tz=UTC)
+
+    assert repository.create(
+        journey,
+        OWNER_TOKEN,
+        monitor_due_at=NOW,
+        monitor_until_epoch=NOW + 3600,
+        now_epoch=NOW,
+    )
+
+    service = JourneyService(
+        repository,
+        MagicMock(),
+        clock=lambda: now,
+    )
+
+    plan = build_rescue_plan(journey, now=now)
+
+    option = next(
+        item
+        for item in plan.options
+        if item.kind == "ALTERNATE_TRAIN" and item.feasible
+    )
+
+    def request(owner):
+        return handle_request(
+            {
+                "rawPath": f"/v1/journeys/{journey.journey_id}/switch",
+                "headers": {
+                    "Authorization": f"Bearer {owner}",
+                },
+                "requestContext": {
+                    "http": {"method": "POST"},
+                },
+                "body": json.dumps(
+                    {
+                        "option_id": option.option_id,
+                        "expected_version": journey.version,
+                    }
+                ),
+            },
+            service,
+        )
+
+    denied = request("B" * 43)
+    assert denied["statusCode"] == 404
+
+    response = request(OWNER_TOKEN)
+    assert response["statusCode"] == 200, response
+
+    updated = JourneyResponse.model_validate_json(response["body"])
+
+    assert updated.journey_id == journey.journey_id
+    assert updated.version == journey.version + 1
+    assert updated.legs[0] == journey.legs[0]
+    assert updated.legs[1].train_number == option.train_number
+    assert updated.passenger_profile == journey.passenger_profile
+    assert updated.latest_alert is None
+    assert (
+        repository.get_owned(
+            updated.journey_id,
+            OWNER_TOKEN,
+            NOW,
+        )
+        == updated
+    )
+
+    assert request(OWNER_TOKEN)["statusCode"] == 409
+
+    lease = repository.claim_due(
+        updated.journey_id,
+        NOW + 60,
+    )
+
+    assert lease is not None
+    assert lease.journey.legs[1] == updated.legs[1]
+
+
+def test_switch_rejects_unknown_option(repository, journey):
+    from unittest.mock import MagicMock
+
+    from backend.services.journey import (
+        JourneyConflictError,
+        JourneyService,
+    )
+
+    assert repository.create(
+        journey,
+        OWNER_TOKEN,
+        monitor_due_at=NOW,
+        monitor_until_epoch=NOW + 3600,
+        now_epoch=NOW,
+    )
+
+    service = JourneyService(
+        repository,
+        MagicMock(),
+        clock=lambda: datetime.fromtimestamp(NOW, tz=UTC),
+    )
+
+    with pytest.raises(JourneyConflictError):
+        service.switch(
+            journey.journey_id,
+            OWNER_TOKEN,
+            "invalid-option",
+            journey.version,
+        )
+
+    assert (
+        repository.get_owned(
+            journey.journey_id,
+            OWNER_TOKEN,
+            NOW,
+        )
+        == journey
+    )
