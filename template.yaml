@@ -72,7 +72,24 @@ Parameters:
     Default: '2100'
     Description: Minimum distributed pacer gap in milliseconds (>=2100).
 
+  MonitorEnabled:
+    Type: String
+    Default: 'false'
+    AllowedValues:
+      - 'true'
+      - 'false'
+    Description: Enable scheduled connection monitoring.
+
+  AlertsEnabled:
+    Type: String
+    Default: 'false'
+    AllowedValues:
+      - 'true'
+      - 'false'
+    Description: Enable SNS notification publication.
+
 Conditions:
+  MonitoringEnabled: !Equals [!Ref MonitorEnabled, 'true']
   HasRailRadarSecret: !Not [!Equals [!Ref RailRadarSecretArn, '']]
 
 Resources:
@@ -234,6 +251,117 @@ Resources:
         Project: FogMode
         Component: JourneyAPI
 
+  JourneyAlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub '${AWS::StackName}-journey-alerts'
+      Tags:
+        - Key: Project
+          Value: FogMode
+
+  MonitorLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-monitor'
+      RetentionInDays: 7
+
+  MonitorFunction:
+    Type: AWS::Serverless::Function
+
+    DependsOn:
+      - MonitorLogGroup
+
+    Metadata:
+      BuildMethod: makefile
+
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-monitor'
+      Runtime: python3.12
+
+      Architectures:
+        - arm64
+
+      CodeUri: .
+      Handler: backend.handlers.monitor_lambda.lambda_handler
+      MemorySize: 256
+      Timeout: 60
+
+      Environment:
+        Variables:
+          JOURNEY_TABLE_NAME: !Ref JourneyTableName
+          TRAIN_CACHE_TABLE_NAME: !Ref TrainCacheTableName
+          ACTIVITY_TABLE_NAME: !Ref ActivityTableName
+          FOGMODE_REPLAY_ENABLED: !Ref ReplayEnabled
+          FOGMODE_LIVE_ENABLED: !Ref LiveEnabled
+          RAILRADAR_API_KEY_SECRET_ARN: !Ref RailRadarSecretArn
+          RAILRADAR_QUOTA_PERIOD_START: !Ref QuotaPeriodStart
+          RAILRADAR_QUOTA_PERIOD_END: !Ref QuotaPeriodEnd
+          RAILRADAR_QUOTA_PERIOD_LIMIT: !Ref QuotaPeriodLimit
+          RAILRADAR_QUOTA_MINUTE_LIMIT: !Ref QuotaMinuteLimit
+          RAILRADAR_QUOTA_MINIMUM_GAP_MS: !Ref QuotaMinimumGapMs
+          FOGMODE_MONITOR_ENABLED: !Ref MonitorEnabled
+          FOGMODE_ALERTS_ENABLED: !Ref AlertsEnabled
+          FOGMODE_ALERT_TOPIC_ARN: !Ref JourneyAlertTopic
+
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: JourneyTableAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${JourneyTableName}'
+            - Sid: TrainCacheTableAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TrainCacheTableName}'
+            - Sid: ActivityTableAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ActivityTableName}'
+            - !If
+              - HasRailRadarSecret
+              - Sid: RailRadarSecretRead
+                Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource: !Ref RailRadarSecretArn
+              - !Ref AWS::NoValue
+            - Sid: DueJourneyIndexAccess
+              Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource: !Sub 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${JourneyTableName}/index/DueIndex'
+            - Sid: PublishJourneyAlerts
+              Effect: Allow
+              Action:
+                - sns:Publish
+              Resource: !Ref JourneyAlertTopic
+
+      Events:
+        ScheduledMonitor:
+          Type: Schedule
+          Properties:
+            Name: !Sub '${AWS::StackName}-monitor-tick'
+            Description: Reassess due FogMode journeys
+            Schedule: rate(1 minute)
+            Enabled: !If [MonitoringEnabled, true, false]
+            Input: '{"max_journeys": 2}'
+            RetryPolicy:
+              MaximumRetryAttempts: 0
+
+      Tags:
+        Project: FogMode
+        Component: JourneyMonitor
+
   TrainCacheTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -299,3 +427,11 @@ Outputs:
   ActivityTable:
     Description: Shared DynamoDB activity and quota table.
     Value: !Ref ActivityTable
+
+  MonitorFunctionName:
+    Description: FogMode scheduled monitoring Lambda.
+    Value: !Ref MonitorFunction
+
+  JourneyAlertTopicArn:
+    Description: SNS topic for connection alerts.
+    Value: !Ref JourneyAlertTopic

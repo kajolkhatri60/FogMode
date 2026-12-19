@@ -14,9 +14,7 @@ from backend.repositories.journey import (
     monitor_shard,
 )
 
-NOW = int(
-    datetime(2026, 12, 18, 4, 45, tzinfo=UTC).timestamp()
-)
+NOW = int(datetime(2026, 12, 18, 4, 45, tzinfo=UTC).timestamp())
 
 OWNER_TOKEN = "A" * 43
 OTHER_TOKEN = "B" * 43
@@ -85,14 +83,14 @@ def journey():
 
     payload = json.loads(path.read_text())
 
-    payload.update({
-        "journey_id": "j_test_001",
-        "version": 1,
-        "status": "ACTIVE",
-        "next_evaluation_at": (
-            "2026-12-18T04:46:00Z"
-        ),
-    })
+    payload.update(
+        {
+            "journey_id": "j_test_001",
+            "version": 1,
+            "status": "ACTIVE",
+            "next_evaluation_at": ("2026-12-18T04:46:00Z"),
+        }
+    )
 
     return JourneyResponse.model_validate(payload)
 
@@ -166,16 +164,12 @@ def test_create_and_retrieve_journey(repository, journey):
     assert loaded == journey
 
 
-def test_raw_owner_token_not_stored(
-    repository, table, journey
-):
+def test_raw_owner_token_not_stored(repository, table, journey):
     assert create(repository, journey)
 
     item = get_item(table, journey)
 
-    assert item["owner_hash"] == hash_owner_token(
-        OWNER_TOKEN
-    )
+    assert item["owner_hash"] == hash_owner_token(OWNER_TOKEN)
 
     assert OWNER_TOKEN not in str(item)
 
@@ -199,19 +193,25 @@ def test_private_metadata_not_exposed(repository, journey):
 def test_unauthorized_journey_read(repository, journey):
     assert create(repository, journey)
 
-    assert repository.get_owned(
-        journey.journey_id,
-        OTHER_TOKEN,
-        NOW,
-    ) is None
+    assert (
+        repository.get_owned(
+            journey.journey_id,
+            OTHER_TOKEN,
+            NOW,
+        )
+        is None
+    )
 
 
 def test_missing_journey(repository):
-    assert repository.get_owned(
-        "not-found",
-        OWNER_TOKEN,
-        NOW,
-    ) is None
+    assert (
+        repository.get_owned(
+            "not-found",
+            OWNER_TOKEN,
+            NOW,
+        )
+        is None
+    )
 
 
 def test_duplicate_creation_rejected(repository, journey):
@@ -227,9 +227,7 @@ def test_new_journey_version_must_be_one(repository, journey):
 
 
 def test_new_journey_must_be_active(repository, journey):
-    invalid = journey.model_copy(
-        update={"status": JourneyStatus.CANCELLED}
-    )
+    invalid = journey.model_copy(update={"status": JourneyStatus.CANCELLED})
 
     with pytest.raises(ValueError, match="active"):
         create(repository, invalid)
@@ -248,9 +246,7 @@ def test_invalid_monitoring_window(repository, journey):
 def test_find_due_journey(repository, journey):
     assert create(repository, journey)
 
-    shard = int(
-        monitor_shard(journey.journey_id).split("#")[1]
-    )
+    shard = int(monitor_shard(journey.journey_id).split("#")[1])
 
     page = repository.query_due_page(shard, NOW)
 
@@ -264,9 +260,7 @@ def test_future_journey_not_due(repository, journey):
         due=NOW + 60,
     )
 
-    shard = int(
-        monitor_shard(journey.journey_id).split("#")[1]
-    )
+    shard = int(monitor_shard(journey.journey_id).split("#")[1])
 
     page = repository.query_due_page(shard, NOW)
 
@@ -276,9 +270,7 @@ def test_future_journey_not_due(repository, journey):
 def test_first_monitoring_claim(repository, journey):
     assert create(repository, journey)
 
-    lease = repository.claim_due(
-        journey.journey_id, NOW
-    )
+    lease = repository.claim_due(journey.journey_id, NOW)
 
     assert lease is not None
     assert lease.journey.version == 1
@@ -288,40 +280,26 @@ def test_first_monitoring_claim(repository, journey):
 def test_duplicate_monitoring_claim(repository, journey):
     assert create(repository, journey)
 
-    assert repository.claim_due(
-        journey.journey_id, NOW
-    ) is not None
+    assert repository.claim_due(journey.journey_id, NOW) is not None
 
-    assert repository.claim_due(
-        journey.journey_id, NOW + 1
-    ) is None
+    assert repository.claim_due(journey.journey_id, NOW + 1) is None
 
 
-def test_expired_monitoring_lease_reclaimed(
-    repository, journey
-):
+def test_expired_monitoring_lease_reclaimed(repository, journey):
     assert create(repository, journey)
 
-    first = repository.claim_due(
-        journey.journey_id, NOW
-    )
+    first = repository.claim_due(journey.journey_id, NOW)
 
-    second = repository.claim_due(
-        journey.journey_id, NOW + 45
-    )
+    second = repository.claim_due(journey.journey_id, NOW + 45)
 
     assert second is not None
     assert first.lease_id != second.lease_id
 
 
-def test_monitoring_commit_increments_version(
-    repository, journey
-):
+def test_monitoring_commit_increments_version(repository, journey):
     assert create(repository, journey)
 
-    lease = repository.claim_due(
-        journey.journey_id, NOW
-    )
+    lease = repository.claim_due(journey.journey_id, NOW)
 
     updated = make_update(lease)
 
@@ -340,37 +318,44 @@ def test_monitoring_commit_increments_version(
 
     assert loaded.version == 2
 
-    assert repository.claim_due(
-        journey.journey_id,
-        NOW + 59,
-    ) is None
+    assert (
+        repository.claim_due(
+            journey.journey_id,
+            NOW + 59,
+        )
+        is None
+    )
 
 
 def test_cancel_requires_correct_owner(repository, journey):
     assert create(repository, journey)
 
-    assert repository.cancel(
-        journey.journey_id,
-        OTHER_TOKEN,
-        1,
-        NOW + 1,
-    ) is None
+    assert (
+        repository.cancel(
+            journey.journey_id,
+            OTHER_TOKEN,
+            1,
+            NOW + 1,
+        )
+        is None
+    )
 
 
 def test_cancel_requires_correct_version(repository, journey):
     assert create(repository, journey)
 
-    assert repository.cancel(
-        journey.journey_id,
-        OWNER_TOKEN,
-        5,
-        NOW + 1,
-    ) is None
+    assert (
+        repository.cancel(
+            journey.journey_id,
+            OWNER_TOKEN,
+            5,
+            NOW + 1,
+        )
+        is None
+    )
 
 
-def test_cancellation_removes_monitoring_fields(
-    repository, table, journey
-):
+def test_cancellation_removes_monitoring_fields(repository, table, journey):
     assert create(repository, journey)
 
     cancelled = repository.cancel(
@@ -391,9 +376,7 @@ def test_cancellation_removes_monitoring_fields(
     assert "ttl_epoch" in item
 
 
-def test_cancelled_journey_cannot_be_claimed(
-    repository, journey
-):
+def test_cancelled_journey_cannot_be_claimed(repository, journey):
     assert create(repository, journey)
 
     repository.cancel(
@@ -403,20 +386,19 @@ def test_cancelled_journey_cannot_be_claimed(
         NOW + 1,
     )
 
-    assert repository.claim_due(
-        journey.journey_id,
-        NOW + 60,
-    ) is None
+    assert (
+        repository.claim_due(
+            journey.journey_id,
+            NOW + 60,
+        )
+        is None
+    )
 
 
-def test_cancellation_invalidates_inflight_worker(
-    repository, journey
-):
+def test_cancellation_invalidates_inflight_worker(repository, journey):
     assert create(repository, journey)
 
-    lease = repository.claim_due(
-        journey.journey_id, NOW
-    )
+    lease = repository.claim_due(journey.journey_id, NOW)
 
     cancelled = repository.cancel(
         journey.journey_id,
@@ -438,9 +420,7 @@ def test_cancellation_invalidates_inflight_worker(
 def test_expired_worker_cannot_commit(repository, journey):
     assert create(repository, journey)
 
-    lease = repository.claim_due(
-        journey.journey_id, NOW
-    )
+    lease = repository.claim_due(journey.journey_id, NOW)
 
     assert not repository.complete_monitor(
         lease,
@@ -450,18 +430,12 @@ def test_expired_worker_cannot_commit(repository, journey):
     )
 
 
-def test_new_worker_fences_out_old_worker(
-    repository, journey
-):
+def test_new_worker_fences_out_old_worker(repository, journey):
     assert create(repository, journey)
 
-    old = repository.claim_due(
-        journey.journey_id, NOW
-    )
+    old = repository.claim_due(journey.journey_id, NOW)
 
-    new = repository.claim_due(
-        journey.journey_id, NOW + 45
-    )
+    new = repository.claim_due(journey.journey_id, NOW + 45)
 
     assert repository.complete_monitor(
         new,
@@ -481,9 +455,7 @@ def test_new_worker_fences_out_old_worker(
 def test_monitor_cannot_skip_versions(repository, journey):
     assert create(repository, journey)
 
-    lease = repository.claim_due(
-        journey.journey_id, NOW
-    )
+    lease = repository.claim_due(journey.journey_id, NOW)
 
     with pytest.raises(ValueError, match="version"):
         repository.complete_monitor(
@@ -494,9 +466,7 @@ def test_monitor_cannot_skip_versions(repository, journey):
         )
 
 
-def test_monitoring_expires_automatically(
-    repository, journey
-):
+def test_monitoring_expires_automatically(repository, journey):
     assert create(
         repository,
         journey,
@@ -508,9 +478,7 @@ def test_monitoring_expires_automatically(
         NOW + 60,
     )
 
-    assert repository.finish_expired(
-        lease, NOW + 61
-    )
+    assert repository.finish_expired(lease, NOW + 61)
 
     completed = repository.get_owned(
         journey.journey_id,
@@ -521,3 +489,175 @@ def test_monitoring_expires_automatically(
     assert completed.status == JourneyStatus.COMPLETED
     assert completed.next_evaluation_at is None
     assert completed.version == 2
+
+
+def test_monitor_worker_reassesses_due_replay_journey(
+    repository,
+    journey,
+):
+    from unittest.mock import MagicMock
+
+    from backend.services.monitor_worker import JourneyMonitorWorker
+
+    assert create(repository, journey)
+
+    resolver = MagicMock()
+
+    worker = JourneyMonitorWorker(
+        journey_repo=repository,
+        resolver=resolver,
+        clock=lambda: datetime.fromtimestamp(NOW, tz=UTC),
+    )
+
+    result = worker.run_once()
+
+    assert result.claimed == 1
+    assert result.evaluated == 1
+    assert result.completed == 1
+    assert result.errors == 0
+
+    stored = repository.get_owned(
+        journey.journey_id,
+        OWNER_TOKEN,
+        NOW,
+    )
+
+    assert stored is not None
+    assert stored.version == journey.version + 1
+    assert stored.data_mode.value == "REPLAY"
+
+    assert stored.assessment.available_seconds < (journey.assessment.available_seconds)
+
+    assert stored.legs[0].scheduled_arrival == (journey.legs[0].scheduled_arrival)
+
+    assert stored.next_evaluation_at > datetime.fromtimestamp(NOW, tz=UTC)
+
+    resolver.refresh_service.get_evidence.assert_not_called()
+
+    # A duplicate invocation must not immediately evaluate again.
+    duplicate = worker.run_once()
+
+    assert duplicate.claimed == 0
+
+
+def test_monitor_worker_expires_monitoring_window(
+    repository,
+    journey,
+):
+    from unittest.mock import MagicMock
+
+    from backend.services.monitor_worker import JourneyMonitorWorker
+
+    assert create(
+        repository,
+        journey,
+        due=NOW,
+        until=NOW + 60,
+    )
+
+    clock = datetime.fromtimestamp(NOW + 61, tz=UTC)
+
+    worker = JourneyMonitorWorker(
+        journey_repo=repository,
+        resolver=MagicMock(),
+        clock=lambda: clock,
+    )
+
+    result = worker.run_once()
+
+    assert result.expired == 1
+    assert result.errors == 0
+
+    stored = repository.get_owned(
+        journey.journey_id,
+        OWNER_TOKEN,
+        NOW + 61,
+    )
+
+    assert stored is not None
+    assert stored.status == JourneyStatus.COMPLETED
+    assert stored.next_evaluation_at is None
+
+
+def test_monitor_worker_persists_published_alert(
+    repository,
+    journey,
+):
+    from unittest.mock import MagicMock
+
+    from backend.models.dashboard import PublishStatus
+    from backend.services.monitor_alerts import (
+        PersistentMonitorAlerts,
+    )
+    from backend.services.monitor_worker import (
+        JourneyMonitorWorker,
+    )
+
+    assert create(repository, journey)
+
+    activity = boto3.resource(
+        "dynamodb",
+        region_name="ap-southeast-2",
+    ).create_table(
+        TableName="fogmode-monitor-activity-test",
+        KeySchema=[
+            {"AttributeName": "PK", "KeyType": "HASH"},
+            {"AttributeName": "SK", "KeyType": "RANGE"},
+        ],
+        AttributeDefinitions=[
+            {"AttributeName": "PK", "AttributeType": "S"},
+            {"AttributeName": "SK", "AttributeType": "S"},
+        ],
+        BillingMode="PAY_PER_REQUEST",
+    )
+
+    sns = boto3.client(
+        "sns",
+        region_name="ap-southeast-2",
+    )
+
+    topic_arn = sns.create_topic(Name="fogmode-monitor-test")["TopicArn"]
+
+    alerts = PersistentMonitorAlerts(
+        activity_table=activity,
+        sns_client=sns,
+        topic_arn=topic_arn,
+    )
+
+    worker = JourneyMonitorWorker(
+        journey_repo=repository,
+        resolver=MagicMock(),
+        alerts=alerts,
+        clock=lambda: datetime.fromtimestamp(
+            NOW,
+            tz=UTC,
+        ),
+    )
+
+    result = worker.run_once()
+
+    assert result.completed == 1
+    assert result.errors == 0
+
+    stored = repository.get_owned(
+        journey.journey_id,
+        OWNER_TOKEN,
+        NOW,
+    )
+
+    assert stored is not None
+    assert stored.version == journey.version + 1
+    assert stored.latest_alert is not None
+
+    assert stored.latest_alert.publish_status == (PublishStatus.PUBLISHED)
+
+    records = activity.scan()["Items"]
+
+    assert len(records) == 1
+
+    assert records[0]["publish_status"] == "PUBLISHED"
+
+    # Repeated scheduler invocation does not duplicate the alert.
+
+    assert worker.run_once().claimed == 0
+    assert activity.scan()["Count"] == 1

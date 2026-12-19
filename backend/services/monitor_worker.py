@@ -1,23 +1,33 @@
-"""Bounded, shard-aware EventBridge monitoring worker for active journeys."""
+"""Bounded, lease-protected monitoring of active passenger journeys."""
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import UTC, datetime
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from backend.models.assessment import RiskLevel
+from backend.models.dashboard import PublishStatus
 from backend.models.journey import DataMode, JourneyStatus
-from backend.repositories.journey import DynamoJourneyRepository, JourneyLease
+from backend.models.railway import TrainRunIdentity
+from backend.railway.reconciliation import reassess_freshness
+from backend.repositories.journey import (
+    MONITOR_SHARDS,
+    DynamoJourneyRepository,
+    JourneyLease,
+)
 from backend.services.decision_bridge import build_risk_assessment
 from backend.services.live_resolver import CompositeJourneyResolver
+from backend.services.monitor_alerts import PersistentMonitorAlerts
 from backend.services.railway_refresh import EvidenceMode, RailwayEvidence
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
 class MonitorRunSummary:
-    """Summary of one bounded EventBridge tick."""
-
     shards_scanned: int
     claimed: int
     evaluated: int
@@ -28,167 +38,328 @@ class MonitorRunSummary:
 
 
 class JourneyMonitorWorker:
-    """Poll due journeys across shards, claim leases, re-evaluate, and release."""
+    """Reassess due journeys without scanning the complete table."""
 
     def __init__(
         self,
         *,
         journey_repo: DynamoJourneyRepository,
         resolver: CompositeJourneyResolver,
-        shard_count: int = 8,
+        alerts: PersistentMonitorAlerts | None = None,
+        shard_count: int = MONITOR_SHARDS,
         page_size: int = 25,
         lease_seconds: int = 60,
         interval_seconds: int = 180,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
-        if shard_count <= 0:
-            raise ValueError("shard_count must be positive")
-        if page_size <= 0:
-            raise ValueError("page_size must be positive")
-        if lease_seconds <= 0:
-            raise ValueError("lease_seconds must be positive")
-        if interval_seconds <= 0:
-            raise ValueError("interval_seconds must be positive")
+        if not 1 <= shard_count <= MONITOR_SHARDS:
+            raise ValueError("Invalid monitoring shard count.")
+
+        if not 1 <= page_size <= 100:
+            raise ValueError("Invalid page size.")
+
+        if lease_seconds <= 0 or interval_seconds <= 0:
+            raise ValueError("Monitoring durations must be positive.")
 
         self.journey_repo = journey_repo
         self.resolver = resolver
+        self.alerts = alerts
         self.shard_count = shard_count
         self.page_size = page_size
         self.lease_seconds = lease_seconds
         self.interval_seconds = interval_seconds
         self.clock = clock
 
-    def run_once(self, *, max_journeys: int = 100) -> MonitorRunSummary:
-        now = self.clock().astimezone(UTC)
-        now_epoch = int(now.timestamp())
-        lease_until_epoch = now_epoch + self.lease_seconds
+    def run_once(
+        self,
+        *,
+        max_journeys: int = 2,
+    ) -> MonitorRunSummary:
+        if not 1 <= max_journeys <= 100:
+            raise ValueError("Invalid monitoring batch size.")
 
-        claimed = 0
-        evaluated = 0
-        completed = 0
-        expired = 0
-        skipped_inactive = 0
-        errors = 0
+        claimed = evaluated = completed = expired = errors = skipped = 0
+        shards_scanned = 0
 
-        for shard_idx in range(self.shard_count):
+        # Rotate the starting shard to prevent persistent starvation.
+        start_shard = (int(self.clock().timestamp()) // 60) % self.shard_count
+
+        for offset in range(self.shard_count):
             if claimed >= max_journeys:
                 break
-            shard = f"ACTIVE#{shard_idx:02d}"
-            page = self.journey_repo.list_due_journeys(
+
+            shard = (start_shard + offset) % self.shard_count
+
+            page = self.journey_repo.query_due_page(
                 shard,
-                now_epoch=now_epoch,
-                limit=min(self.page_size, max_journeys - claimed),
+                int(self.clock().timestamp()),
+                limit=min(
+                    self.page_size,
+                    max_journeys - claimed,
+                ),
             )
-            for candidate in page.items:
+
+            shards_scanned += 1
+
+            for journey_id in page.journey_ids:
                 if claimed >= max_journeys:
                     break
-                lease = self.journey_repo.claim_monitor(
-                    candidate.journey_id,
-                    now_epoch=now_epoch,
-                    lease_until_epoch=lease_until_epoch,
+
+                lease = self.journey_repo.claim_due(
+                    journey_id,
+                    int(self.clock().timestamp()),
+                    lease_seconds=self.lease_seconds,
                 )
+
                 if lease is None:
+                    skipped += 1
                     continue
+
                 claimed += 1
-                outcome = self._process_lease(lease, now=now, now_epoch=now_epoch)
+
+                try:
+                    outcome = self._process_lease(lease)
+                except Exception as error:  # noqa: BLE001
+                    logger.error(
+                        "Monitor evaluation failed type=%s",
+                        type(error).__name__,
+                    )
+                    errors += 1
+                    continue
+
                 if outcome == "expired":
                     expired += 1
-                elif outcome == "skipped":
-                    skipped_inactive += 1
-                elif outcome == "error":
-                    errors += 1
-                else:
+                elif outcome == "completed":
                     evaluated += 1
                     completed += 1
+                else:
+                    skipped += 1
 
         return MonitorRunSummary(
-            shards_scanned=self.shard_count,
+            shards_scanned=shards_scanned,
             claimed=claimed,
             evaluated=evaluated,
             completed=completed,
             expired=expired,
-            skipped_inactive=skipped_inactive,
+            skipped_inactive=skipped,
             errors=errors,
         )
 
-    def _process_lease(
-        self,
-        lease: JourneyLease,
-        *,
-        now: datetime,
-        now_epoch: int,
-    ) -> str:
+    def _process_lease(self, lease: JourneyLease) -> str:
         journey = lease.journey
+        now = self.clock()
+        now_epoch = int(now.timestamp())
+
         if journey.status != JourneyStatus.ACTIVE:
             return "skipped"
 
         if now_epoch >= lease.monitor_until_epoch:
-            self.journey_repo.expire_monitor(lease, now_epoch=now_epoch)
-            return "expired"
+            committed = self.journey_repo.finish_expired(
+                lease,
+                now_epoch,
+            )
+            return "expired" if committed else "skipped"
 
-        try:
-            refresh = self.resolver.refresh_service
-            evidences: tuple[RailwayEvidence, RailwayEvidence] | None = None
+        evidences = []
+        legs = []
+
+        if journey.data_mode == DataMode.REPLAY:
+            # Replay uses an explicitly synthetic clock.
+            # It must never call the real railway provider.
+            assessment_now = journey.assessment.evaluated_at + timedelta(minutes=1)
+
             effective_mode = DataMode.REPLAY
 
-            if self.resolver.live_enabled and refresh is not None:
-                leg_in, leg_out = journey.legs
-                ev_in = refresh.get_evidence(
-                    leg_in.train_number,
-                    leg_in.origin_start_date,
-                    journey.connection_station,
-                    leg_in.stop_sequence,
-                    now=now,
+            for index, leg in enumerate(journey.legs):
+                snapshot = leg.interchange_snapshot
+
+                if snapshot is not None:
+                    updates = {
+                        "source_updated_at": assessment_now,
+                        "fetched_at": assessment_now,
+                        "source": "MONITOR_REPLAY",
+                    }
+
+                    # Demonstrate an incoming fog-delay event once.
+                    if (
+                        index == 0
+                        and journey.version == 1
+                        and snapshot.expected_arrival is not None
+                    ):
+                        updates["expected_arrival"] = (
+                            snapshot.expected_arrival + timedelta(minutes=30)
+                        )
+
+                    snapshot = reassess_freshness(
+                        snapshot.model_copy(update=updates),
+                        assessment_now,
+                    )
+
+                evidences.append(
+                    RailwayEvidence(
+                        snapshot=snapshot,
+                        mode=(
+                            EvidenceMode.LIVE
+                            if snapshot is not None
+                            else EvidenceMode.UNAVAILABLE
+                        ),
+                        reason="SYNTHETIC_MONITOR_REPLAY",
+                    )
                 )
-                ev_out = refresh.get_evidence(
-                    leg_out.train_number,
-                    leg_out.origin_start_date,
-                    journey.connection_station,
-                    leg_out.stop_sequence,
-                    now=now,
-                )
-                evidences = (ev_in, ev_out)
-                if any(ev.mode == EvidenceMode.CACHED for ev in evidences):
-                    effective_mode = DataMode.CACHED
-                elif all(ev.mode == EvidenceMode.LIVE for ev in evidences):
-                    effective_mode = DataMode.LIVE
+
+                legs.append(leg.model_copy(update={"interchange_snapshot": snapshot}))
+
+        else:
+            assessment_now = now
+            refresh = self.resolver.refresh_service
+
+            at_risk = journey.assessment.risk_level in {
+                RiskLevel.CAUTION,
+                RiskLevel.HIGH_RISK,
+                RiskLevel.LIKELY_INFEASIBLE,
+                RiskLevel.UNKNOWN,
+            }
+
+            interchange_epoch = int(
+                (
+                    journey.assessment.outbound_departure
+                    or journey.legs[1].scheduled_departure
+                ).timestamp()
+            )
+
+            for index, leg in enumerate(journey.legs):
+                if self.resolver.live_enabled and refresh is not None:
+                    evidence = refresh.get_evidence(
+                        run=TrainRunIdentity(
+                            train_number=leg.train_number,
+                            origin_start_date=leg.origin_start_date,
+                        ),
+                        station_code=journey.connection_station,
+                        stop_sequence=(
+                            leg.to_stop_sequence
+                            if index == 0
+                            else leg.from_stop_sequence
+                        ),
+                        interchange_epoch=interchange_epoch,
+                        at_risk=at_risk,
+                    )
                 else:
-                    effective_mode = DataMode.REPLAY
+                    evidence = RailwayEvidence(
+                        snapshot=None,
+                        mode=EvidenceMode.UNAVAILABLE,
+                        reason="LIVE_REFRESH_DISABLED",
+                    )
 
-            if evidences is not None and all(ev.snapshot is not None for ev in evidences):
-                assessment = build_risk_assessment(
-                    now=now,
-                    data_mode=effective_mode,
-                    passenger_profile=journey.passenger_profile,
-                    evidences=evidences,
-                )
-            else:
-                assessment = journey.assessment.model_copy(
-                    update={"evaluated_at": now}
-                )
+                evidences.append(evidence)
 
-            next_due = min(
-                lease.monitor_until_epoch,
-                now_epoch + self.interval_seconds,
+                snapshot = evidence.snapshot or leg.interchange_snapshot
+
+                if snapshot is not None:
+                    snapshot = reassess_freshness(
+                        snapshot,
+                        self.clock(),
+                    )
+
+                legs.append(leg.model_copy(update={"interchange_snapshot": snapshot}))
+
+            effective_mode = (
+                DataMode.LIVE
+                if all(
+                    ev.mode == EvidenceMode.LIVE and ev.snapshot is not None
+                    for ev in evidences
+                )
+                else DataMode.CACHED
             )
-            updated = journey.model_copy(
-                update={
-                    "version": journey.version + 1,
-                    "data_mode": effective_mode,
-                    "updated_at": now,
-                    "assessment": assessment,
-                    "next_evaluation_at": datetime.fromtimestamp(next_due, tz=UTC),
-                }
-            )
-            self.journey_repo.complete_monitor(
+
+            assessment_now = self.clock()
+
+        assessment = build_risk_assessment(
+            now=assessment_now,
+            data_mode=effective_mode,
+            passenger_profile=journey.passenger_profile,
+            evidences=(evidences[0], evidences[1]),
+        )
+
+        finished_at = self.clock()
+        finished_epoch = int(finished_at.timestamp())
+
+        if finished_epoch >= lease.expires_at_epoch:
+            return "skipped"
+
+        if finished_epoch >= lease.monitor_until_epoch:
+            committed = self.journey_repo.finish_expired(
                 lease,
-                updated,
-                next_due_epoch=next_due,
-                now_epoch=now_epoch,
+                finished_epoch,
             )
-            return "completed"
-        except Exception:  # noqa: BLE001
-            return "error"
+            return "expired" if committed else "skipped"
+
+        interval = (
+            min(self.interval_seconds, 60)
+            if assessment.risk_level
+            in {
+                RiskLevel.HIGH_RISK,
+                RiskLevel.LIKELY_INFEASIBLE,
+                RiskLevel.UNKNOWN,
+            }
+            else self.interval_seconds
+        )
+
+        next_due = min(
+            lease.monitor_until_epoch,
+            finished_epoch + interval,
+        )
+
+        updated = journey.model_copy(
+            update={
+                "version": journey.version + 1,
+                "data_mode": effective_mode,
+                "legs": legs,
+                "updated_at": finished_at,
+                "assessment": assessment,
+                "next_evaluation_at": datetime.fromtimestamp(
+                    next_due,
+                    tz=UTC,
+                ),
+            }
+        )
+
+        if self.alerts is not None:
+            updated = self.alerts.stage(
+                journey,
+                updated,
+                finished_at,
+            )
+
+        committed = self.journey_repo.complete_monitor(
+            lease,
+            updated,
+            now_epoch=finished_epoch,
+            next_due_epoch=next_due,
+        )
+
+        if (
+            committed
+            and self.alerts is not None
+            and updated.latest_alert is not None
+            and updated.latest_alert.publish_status == PublishStatus.PENDING
+        ):
+            publish_status = self.alerts.dispatch(
+                updated,
+                self.clock(),
+            )
+
+            if publish_status in (
+                PublishStatus.PUBLISHED,
+                PublishStatus.FAILED,
+            ):
+                self.journey_repo.record_alert_publication(
+                    updated.journey_id,
+                    updated.version,
+                    updated.latest_alert.alert_id,
+                    publish_status,
+                )
+
+        return "completed" if committed else "skipped"
 
 
 def handle_monitor_event(
@@ -196,21 +367,15 @@ def handle_monitor_event(
     *,
     worker: JourneyMonitorWorker,
 ) -> dict[str, Any]:
-    """Lambda/EventBridge adapter for scheduled monitoring ticks."""
     if event.get("disabled") is True:
         return {"status": "disabled", "summary": None}
-    max_journeys = int(event.get("max_journeys", 100))
+
+    max_journeys = int(event.get("max_journeys", 2))
+
     summary = worker.run_once(max_journeys=max_journeys)
+
     return {
         "status": "ok",
-        "evaluated_at": datetime.now(UTC).isoformat(),
-        "summary": {
-            "shards_scanned": summary.shards_scanned,
-            "claimed": summary.claimed,
-            "evaluated": summary.evaluated,
-            "completed": summary.completed,
-            "expired": summary.expired,
-            "skipped_inactive": summary.skipped_inactive,
-            "errors": summary.errors,
-        },
+        "evaluated_at": worker.clock().isoformat(),
+        "summary": asdict(summary),
     }

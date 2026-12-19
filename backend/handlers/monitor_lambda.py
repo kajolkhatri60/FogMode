@@ -1,59 +1,81 @@
-"""AWS Lambda handler for EventBridge-scheduled FogMode monitoring."""
+"""EventBridge-triggered FogMode monitoring Lambda."""
 
 from __future__ import annotations
 
 import os
 from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
 import boto3
 
-from backend.repositories.journey import DynamoJourneyRepository
+from backend.handlers.journey_api import _build_service
 from backend.services.live_resolver import CompositeJourneyResolver
-from backend.services.monitor_worker import JourneyMonitorWorker, handle_monitor_event
-from backend.services.replay_resolver import ReplayJourneyResolver
+from backend.services.monitor_alerts import PersistentMonitorAlerts
+from backend.services.monitor_worker import (
+    JourneyMonitorWorker,
+    handle_monitor_event,
+)
 
 
-def _env_bool(name: str, default: bool = False) -> bool:
-    raw = os.environ.get(name)
-    if raw is None:
-        return default
-    return raw.strip().lower() in {"1", "true", "yes", "on"}
+def _enabled(name: str) -> bool:
+    return os.environ.get(name, "false").lower() == "true"
 
 
 @lru_cache(maxsize=1)
 def _build_worker() -> JourneyMonitorWorker:
-    region = os.environ.get("AWS_REGION", "ap-southeast-2")
-    table_name = os.environ["JOURNEYS_TABLE_NAME"]
-    fixture_path = Path(
-        os.environ.get("REPLAY_FIXTURE_PATH", "data/scenarios/normal_connection.json")
-    )
-    shard_count = int(os.environ.get("MONITOR_SHARD_COUNT", "8"))
-    interval_seconds = int(os.environ.get("MONITOR_INTERVAL_SECONDS", "180"))
+    service = _build_service()
 
-    table = boto3.resource("dynamodb", region_name=region).Table(table_name)
-    journey_repo = DynamoJourneyRepository(table)
-    replay_resolver = ReplayJourneyResolver(
-        fixture_path=fixture_path,
-        enabled=_env_bool("REPLAY_ENABLED", True),
-    )
-    resolver = CompositeJourneyResolver(
-        replay_resolver=replay_resolver,
-        refresh_service=None,
-        live_enabled=_env_bool("LIVE_ENABLED", False),
-    )
+    resolver = service.resolver
+
+    if not isinstance(resolver, CompositeJourneyResolver):
+        raise TypeError("Unsupported monitoring resolver.")
+
+    alerts = None
+
+    if _enabled("FOGMODE_ALERTS_ENABLED"):
+        topic_arn = os.environ["FOGMODE_ALERT_TOPIC_ARN"]
+
+        activity_table = boto3.resource("dynamodb").Table(
+            os.environ["ACTIVITY_TABLE_NAME"]
+        )
+
+        alerts = PersistentMonitorAlerts(
+            activity_table=activity_table,
+            sns_client=boto3.client("sns"),
+            topic_arn=topic_arn,
+        )
+
     return JourneyMonitorWorker(
-        journey_repo=journey_repo,
+        journey_repo=service.repository,
         resolver=resolver,
-        shard_count=shard_count,
-        interval_seconds=interval_seconds,
+        alerts=alerts,
+        interval_seconds=180,
+        lease_seconds=60,
+        page_size=25,
     )
 
 
-def lambda_handler(event: dict[str, Any] | None, context: Any = None) -> dict[str, Any]:
+def lambda_handler(
+    event: dict[str, Any] | None,
+    context: Any = None,
+) -> dict[str, Any]:
     del context
-    payload = event or {}
-    if not _env_bool("MONITOR_ENABLED", False):
-        return {"status": "disabled", "summary": None}
-    return handle_monitor_event(payload, worker=_build_worker())
+
+    if not _enabled("FOGMODE_MONITOR_ENABLED"):
+        return {
+            "status": "disabled",
+            "summary": None,
+        }
+
+    payload = dict(event or {})
+
+    # Bound each invocation to protect railway quota and Lambda runtime.
+    payload["max_journeys"] = min(
+        2,
+        max(1, int(payload.get("max_journeys", 2))),
+    )
+
+    return handle_monitor_event(
+        payload,
+        worker=_build_worker(),
+    )

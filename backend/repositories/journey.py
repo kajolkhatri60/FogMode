@@ -13,7 +13,7 @@ from uuid import uuid4
 from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 
-from backend.models.dashboard import JourneyResponse
+from backend.models.dashboard import JourneyResponse, PublishStatus
 from backend.models.journey import JourneyStatus
 
 MONITOR_SHARDS = 4
@@ -23,9 +23,7 @@ TERMINAL_RETENTION_SECONDS = 7 * 24 * 60 * 60
 def hash_owner_token(token: str) -> str:
     """Hash a high-entropy guest token before storing it."""
 
-    if not isinstance(token, str) or not re.fullmatch(
-        r"[A-Za-z0-9_-]{32,256}", token
-    ):
+    if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{32,256}", token):
         raise ValueError("Invalid journey owner token.")
 
     digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
@@ -36,13 +34,9 @@ def hash_owner_token(token: str) -> str:
 def monitor_shard(journey_id: str) -> str:
     """Deterministically distribute journeys across monitoring shards."""
 
-    digest = hashlib.sha256(
-        journey_id.encode("utf-8")
-    ).digest()
+    digest = hashlib.sha256(journey_id.encode("utf-8")).digest()
 
-    shard = int.from_bytes(
-        digest[:4], byteorder="big"
-    ) % MONITOR_SHARDS
+    shard = int.from_bytes(digest[:4], byteorder="big") % MONITOR_SHARDS
 
     return f"ACTIVE#{shard:02d}"
 
@@ -70,9 +64,7 @@ def _decode_journey(item: dict[str, Any]) -> JourneyResponse:
     """Project public fields without exposing internal metadata."""
 
     public = {
-        field: item[field]
-        for field in JourneyResponse.model_fields
-        if field in item
+        field: item[field] for field in JourneyResponse.model_fields if field in item
     }
 
     return JourneyResponse.model_validate_json(
@@ -84,10 +76,7 @@ def _decode_journey(item: dict[str, Any]) -> JourneyResponse:
 
 
 def _conditional_failure(error: ClientError) -> bool:
-    return (
-        error.response["Error"]["Code"]
-        == "ConditionalCheckFailedException"
-    )
+    return error.response["Error"]["Code"] == "ConditionalCheckFailedException"
 
 
 @dataclass(frozen=True)
@@ -135,10 +124,7 @@ class DynamoJourneyRepository:
         if journey.next_evaluation_at is None:
             raise ValueError("Active journey requires an evaluation time.")
 
-        if (
-            monitor_until_epoch <= now_epoch
-            or monitor_due_at >= monitor_until_epoch
-        ):
+        if monitor_until_epoch <= now_epoch or monitor_due_at >= monitor_until_epoch:
             raise ValueError("Invalid journey monitoring window.")
 
         item = _encode_journey(journey)
@@ -152,23 +138,23 @@ class DynamoJourneyRepository:
             item["creation_request_hash"] = request_hash
             item["creation_response_json"] = original
 
-        item.update({
-            "schema_version": 1,
-            "owner_hash": hash_owner_token(owner_token),
-            "monitor_pk": monitor_shard(journey.journey_id),
-            "monitor_due_at": monitor_due_at,
-            "monitor_until_epoch": monitor_until_epoch,
-            "assessment_input_refs": {},
-            "alert_episode": 0,
-            "alert_policy_state": {},
-        })
+        item.update(
+            {
+                "schema_version": 1,
+                "owner_hash": hash_owner_token(owner_token),
+                "monitor_pk": monitor_shard(journey.journey_id),
+                "monitor_due_at": monitor_due_at,
+                "monitor_until_epoch": monitor_until_epoch,
+                "assessment_input_refs": {},
+                "alert_episode": 0,
+                "alert_policy_state": {},
+            }
+        )
 
         try:
             self.table.put_item(
                 Item=item,
-                ConditionExpression=(
-                    "attribute_not_exists(journey_id)"
-                ),
+                ConditionExpression=("attribute_not_exists(journey_id)"),
             )
         except ClientError as error:
             if _conditional_failure(error):
@@ -258,9 +244,7 @@ class DynamoJourneyRepository:
                     "lease_id, lease_until_epoch"
                 ),
                 ConditionExpression=(
-                    "owner_hash = :owner "
-                    "AND #status = :active "
-                    "AND #version = :expected"
+                    "owner_hash = :owner AND #status = :active AND #version = :expected"
                 ),
                 ExpressionAttributeNames={
                     "#status": "status",
@@ -274,9 +258,7 @@ class DynamoJourneyRepository:
                     ":owner": hash_owner_token(owner_token),
                     ":updated": updated_at.isoformat(),
                     ":null": None,
-                    ":ttl": (
-                        now_epoch + TERMINAL_RETENTION_SECONDS
-                    ),
+                    ":ttl": (now_epoch + TERMINAL_RETENTION_SECONDS),
                 },
                 ReturnValues="ALL_NEW",
             )
@@ -320,10 +302,7 @@ class DynamoJourneyRepository:
         response = self.table.query(**arguments)
 
         return DueJourneyPage(
-            journey_ids=tuple(
-                item["journey_id"]
-                for item in response.get("Items", [])
-            ),
+            journey_ids=tuple(item["journey_id"] for item in response.get("Items", [])),
             next_key=response.get("LastEvaluatedKey"),
         )
 
@@ -379,9 +358,7 @@ class DynamoJourneyRepository:
             lease_id=lease_id,
             journey=_decode_journey(item),
             expires_at_epoch=expires_at,
-            monitor_until_epoch=int(
-                item["monitor_until_epoch"]
-            ),
+            monitor_until_epoch=int(item["monitor_until_epoch"]),
         )
 
     def complete_monitor(
@@ -393,9 +370,7 @@ class DynamoJourneyRepository:
     ) -> bool:
         """Commit monitoring results only for the current lease/version."""
 
-        updated = JourneyResponse.model_validate_json(
-            updated.model_dump_json()
-        )
+        updated = JourneyResponse.model_validate_json(updated.model_dump_json())
 
         previous = lease.journey
 
@@ -423,22 +398,15 @@ class DynamoJourneyRepository:
             "interchange_snapshot",
         }
 
-        old_legs = [
-            leg.model_dump(exclude=excluded)
-            for leg in previous.legs
-        ]
+        old_legs = [leg.model_dump(exclude=excluded) for leg in previous.legs]
 
-        new_legs = [
-            leg.model_dump(exclude=excluded)
-            for leg in updated.legs
-        ]
+        new_legs = [leg.model_dump(exclude=excluded) for leg in updated.legs]
 
         if old_legs != new_legs:
             raise ValueError("Monitoring cannot replace journey legs.")
 
-        if (
-            (previous.data_mode.value == "REPLAY")
-            != (updated.data_mode.value == "REPLAY")
+        if (previous.data_mode.value == "REPLAY") != (
+            updated.data_mode.value == "REPLAY"
         ):
             raise ValueError("Replay and live modes cannot be mixed.")
 
@@ -455,10 +423,7 @@ class DynamoJourneyRepository:
             ):
                 raise ValueError("Invalid next monitoring deadline.")
 
-        elif (
-            next_due_epoch is not None
-            or updated.next_evaluation_at is not None
-        ):
+        elif next_due_epoch is not None or updated.next_evaluation_at is not None:
             raise ValueError("Completed journey cannot remain scheduled.")
 
         public = _encode_journey(updated)
@@ -499,21 +464,16 @@ class DynamoJourneyRepository:
             values[":next_due"] = next_due_epoch
         else:
             assignments.append("ttl_epoch = :ttl")
-            values[":ttl"] = (
-                now_epoch + TERMINAL_RETENTION_SECONDS
+            values[":ttl"] = now_epoch + TERMINAL_RETENTION_SECONDS
+
+            remove.extend(
+                [
+                    "monitor_pk",
+                    "monitor_due_at",
+                ]
             )
 
-            remove.extend([
-                "monitor_pk",
-                "monitor_due_at",
-            ])
-
-        expression = (
-            "SET "
-            + ", ".join(assignments)
-            + " REMOVE "
-            + ", ".join(remove)
-        )
+        expression = "SET " + ", ".join(assignments) + " REMOVE " + ", ".join(remove)
 
         try:
             self.table.update_item(
@@ -608,3 +568,49 @@ class DynamoJourneyRepository:
             raise ValueError("Original creation response is unavailable.")
 
         return JourneyResponse.model_validate_json(original)
+
+    def record_alert_publication(
+        self,
+        journey_id: str,
+        expected_version: int,
+        alert_id: str,
+        publish_status: PublishStatus,
+    ) -> bool:
+        """Record delivery status without overwriting a newer assessment."""
+
+        if publish_status not in (
+            PublishStatus.PUBLISHED,
+            PublishStatus.FAILED,
+        ):
+            raise ValueError("Invalid terminal alert status.")
+
+        try:
+            self.table.update_item(
+                Key={"journey_id": journey_id},
+                UpdateExpression=("SET latest_alert.publish_status = :publication"),
+                ConditionExpression=(
+                    "#version = :version "
+                    "AND #status = :active "
+                    "AND latest_alert.alert_id = :alert "
+                    "AND latest_alert.publish_status = :pending"
+                ),
+                ExpressionAttributeNames={
+                    "#version": "version",
+                    "#status": "status",
+                },
+                ExpressionAttributeValues={
+                    ":version": expected_version,
+                    ":active": "ACTIVE",
+                    ":alert": alert_id,
+                    ":pending": "PENDING",
+                    ":publication": publish_status.value,
+                },
+            )
+
+        except ClientError as error:
+            if _conditional_failure(error):
+                return False
+
+            raise
+
+        return True

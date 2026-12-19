@@ -15,14 +15,14 @@ def test_monitor_worker_disabled_event_skips_repo() -> None:
 
     resp = handle_monitor_event({"disabled": True}, worker=worker)
     assert resp["status"] == "disabled"
-    repo.list_due_journeys.assert_not_called()
+    repo.query_due_page.assert_not_called()
 
 
 def test_monitor_worker_scans_shards_and_respects_max_journeys() -> None:
     repo = MagicMock()
     page = MagicMock()
-    page.items = []
-    repo.list_due_journeys.return_value = page
+    page.journey_ids = ()
+    repo.query_due_page.return_value = page
 
     replay = MagicMock(spec=ReplayJourneyResolver)
     resolver = CompositeJourneyResolver(
@@ -42,5 +42,5 @@ def test_monitor_worker_scans_shards_and_respects_max_journeys() -> None:
     assert summary.shards_scanned == 4
     assert summary.claimed == 0
     assert summary.evaluated == 0
-    assert repo.list_due_journeys.call_count == 4
+    assert repo.query_due_page.call_count == 4
     assert DataMode.LIVE.value == "LIVE"
