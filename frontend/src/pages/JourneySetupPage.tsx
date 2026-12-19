@@ -1,15 +1,18 @@
 import { Accessibility, ArrowRight, Briefcase, Compass, MapPin, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import { KYN_COACHES, Luggage, Mobility, Familiarity, classifyRisk, formatDuration } from '../data/fogmodeData';
 import { useJourney } from '../context/JourneyContext';
 
 export function JourneySetupPage() {
   const navigate = useNavigate();
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState('');
   const {
     candidate, profile, setProfile,
     inboundPlatform, setInboundPlatform, outboundPlatform, setOutboundPlatform,
     inboundCoach, setInboundCoach, outboundCoach, setOutboundCoach,
-    transfer, availableSec, bufferSec,
+    transfer, availableSec, bufferSec, createTrackedJourney,
   } = useJourney();
 
   const risk = classifyRisk(bufferSec);
@@ -231,8 +234,15 @@ export function JourneySetupPage() {
             </div>
 
             <div style={{ display: 'grid', gap: 8, marginTop: 18 }}>
-              <button type="button" className="button" style={{ background: '#d4b472', color: '#0a2f25', width: '100%' }} onClick={() => navigate('/active')}>
-                Start Active Monitoring <ArrowRight size={15} />
+              {createError && <p role="alert" style={{ color: '#a82c2c', fontSize: 12 }}>{createError}</p>}
+              <button type="button" className="button" style={{ background: '#d4b472', color: '#0a2f25', width: '100%' }} disabled={creating} onClick={async () => {
+                setCreating(true);
+                setCreateError('');
+                try { await createTrackedJourney(); navigate('/active'); }
+                catch (error) { setCreateError(error instanceof Error ? error.message : 'Could not start monitoring.'); }
+                finally { setCreating(false); }
+              }}>
+                {creating ? 'Starting monitoring…' : 'Start Active Monitoring'} <ArrowRight size={15} />
               </button>
               <button type="button" className="button" style={{ background: 'rgba(255,255,255,0.1)', color: '#fff', width: '100%' }} onClick={() => navigate('/stations')}>
                 Preview Route in 3D Station

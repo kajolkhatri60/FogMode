@@ -1,14 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, Compass, ShieldAlert, TrainFront, UserCheck } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { RescueOption, formatDuration } from '../data/fogmodeData';
 import { useJourney } from '../context/JourneyContext';
+import { ApiError, createPorterBooking, getJourney, getPorterBooking, getRescuePlan, switchJourney, updatePorterBooking, verifyPorterBooking } from '../api/client';
+import type { PorterBooking } from '../api/client';
+import type { RescueResponse } from '../api/types';
+
+type BackendRescueOption = {
+  option_id: string; title: string; kind: string; feasible: boolean;
+  buffer_seconds: number | null; summary: string; caveat: string;
+  departure_at: string | null; train_number: string | null;
+};
 
 export function RescuePlanBPage() {
   const navigate = useNavigate();
-  const { candidate, transfer, availableSec, switchToAlternative } = useJourney();
+  const { candidate, transfer, availableSec, switchToAlternative, journeyId, activeJourney, setActiveJourney } = useJourney();
   const [switchedId, setSwitchedId] = useState<string | null>(null);
   const [porterNote, setPorterNote] = useState('');
+  const [backendPlan, setBackendPlan] = useState<RescueResponse | null>(null);
+  const [backendError, setBackendError] = useState('');
+  const [switching, setSwitching] = useState(false);
+  const [porterBooking, setPorterBooking] = useState<PorterBooking | null>(null);
+  const [porterOtp, setPorterOtp] = useState('');
+
+  useEffect(() => {
+    if (!journeyId) return;
+    Promise.all([getRescuePlan(journeyId), getJourney(journeyId)]).then(([plan, journey]) => {
+      setBackendPlan(plan);
+      setActiveJourney(journey);
+    }).catch((error: unknown) => {
+      setBackendError(error instanceof ApiError ? error.message : 'Could not load rescue options from AWS.');
+    });
+  }, [journeyId]);
 
   const options: RescueOption[] = [
     {
@@ -92,6 +116,42 @@ export function RescuePlanBPage() {
     setSwitchedId(opt.id);
   };
 
+  const handleBackendSwitch = async (option: BackendRescueOption) => {
+    if (!journeyId || !activeJourney) return;
+    setSwitching(true);
+    setBackendError('');
+    try {
+      const updated = await switchJourney(journeyId, option.option_id, activeJourney.version);
+      setActiveJourney(updated);
+      setBackendPlan(null);
+      setSwitchedId(option.option_id);
+    } catch (error) {
+      setBackendError(error instanceof ApiError ? error.message : 'The backend could not switch this journey.');
+    } finally {
+      setSwitching(false);
+    }
+  };
+
+  const runPorterAction = async (action: 'create' | 'refresh' | 'verify' | 'cancel', option?: BackendRescueOption) => {
+    if (!journeyId || !activeJourney) return;
+    setSwitching(true);
+    setBackendError('');
+    try {
+      let booking: PorterBooking;
+      if (action === 'create' && option) booking = await createPorterBooking(journeyId, option.option_id, activeJourney.version);
+      else if (porterBooking && action === 'refresh') booking = await getPorterBooking(journeyId, porterBooking.booking_id);
+      else if (porterBooking && action === 'verify') booking = await verifyPorterBooking(journeyId, porterBooking.booking_id, porterOtp);
+      else if (porterBooking && action === 'cancel') booking = await updatePorterBooking(journeyId, porterBooking.booking_id, 'CANCELLED');
+      else return;
+      setPorterBooking(booking);
+      if (action === 'verify') setPorterOtp('');
+    } catch (error) {
+      setBackendError(error instanceof ApiError ? error.message : 'The assistance demo request failed.');
+    } finally {
+      setSwitching(false);
+    }
+  };
+
   return (
     <div className="fm-page">
       <div className="fm-header">
@@ -125,7 +185,48 @@ export function RescuePlanBPage() {
         </div>
       )}
 
-      <div style={{ display: 'grid', gap: 14 }}>
+      {journeyId && (
+        <section className="fm-card" style={{ marginBottom: 18 }}>
+          <h2 className="fm-card__title">Plan B options from AWS</h2>
+          <p className="fm-card__sub">These are backend recommendations for journey {journeyId}. They do not book or reserve a train ticket.</p>
+          {backendError && <p role="alert" style={{ color: '#a82c2c' }}>{backendError}</p>}
+          {!backendPlan && !backendError && <p>Loading rescue options…</p>}
+          {backendPlan && <div style={{ display: 'grid', gap: 10 }}>
+            {(backendPlan.options as BackendRescueOption[]).map((option) => (
+              <article key={option.option_id} style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
+                <strong>{option.title}</strong>
+                <div style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 4 }}>{option.summary} {option.caveat}</div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 8 }}>
+                  <span style={{ fontSize: 12 }}>Buffer: {option.buffer_seconds == null ? 'Unknown' : formatDuration(option.buffer_seconds)} · Ticket availability is unverified</span>
+                  {option.kind === 'ALTERNATE_TRAIN' && option.feasible && activeJourney && (
+                    <button type="button" className="button button--primary" disabled={switching} onClick={() => void handleBackendSwitch(option)}>
+                      {switching ? 'Switching…' : 'Switch monitoring'} <ArrowRight size={14} />
+                    </button>
+                  )}
+                  {option.kind === 'ASSISTANCE' && option.feasible && activeJourney && !porterBooking && (
+                    <button type="button" className="button button--outline" disabled={switching} onClick={() => void runPorterAction('create', option as BackendRescueOption)}>{switching ? 'Requesting…' : 'Request demo assistance'}</button>
+                  )}
+                </div>
+              </article>
+            ))}
+            {!backendPlan.options.length && <p>No backend rescue options are available for this journey right now.</p>}
+          </div>}
+          {porterBooking && <div style={{ marginTop: 14, padding: 12, borderRadius: 10, background: '#fff8e3', border: '1px solid #ebd498' }}>
+            <strong>Demo assistance · {porterBooking.status}</strong>
+            <p style={{ margin: '5px 0', fontSize: 12.5 }}>{porterBooking.disclaimer} Pickup: {porterBooking.pickup_landmark ?? 'Unknown'}.</p>
+            {porterBooking.demo_otp && <p style={{ margin: '5px 0', fontSize: 12.5 }}>One-time demo OTP: <b>{porterBooking.demo_otp}</b></p>}
+            {porterBooking.status === 'CONFIRMED' && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <input value={porterOtp} onChange={(event) => setPorterOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-digit OTP" inputMode="numeric" aria-label="Demo pickup OTP" />
+              <button type="button" className="button button--primary" disabled={switching || porterOtp.length !== 6} onClick={() => void runPorterAction('verify')}>Verify OTP</button>
+              <button type="button" className="button button--outline" disabled={switching} onClick={() => void runPorterAction('cancel')}>Cancel booking</button>
+            </div>}
+            <button type="button" className="button button--outline" style={{ marginTop: 8 }} disabled={switching} onClick={() => void runPorterAction('refresh')}>Refresh booking status</button>
+          </div>}
+        </section>
+      )}
+
+      {!journeyId && <div style={{ marginBottom: 10, color: 'var(--muted)', fontSize: 12 }}>The options below are a local preview. Track a backend journey to load real API recommendations.</div>}
+      {!journeyId && <div style={{ display: 'grid', gap: 14 }}>
         {options.map((opt) => {
           const st = feasStyle(opt.feasibility);
           const Icon = opt.kind === 'NAVIGATION' ? Compass : opt.kind === 'PORTER' ? UserCheck : TrainFront;
@@ -177,7 +278,7 @@ export function RescuePlanBPage() {
             </article>
           );
         })}
-      </div>
+      </div>}
 
       <style>{`@media (max-width: 900px) { .fm-page article.fm-card { grid-template-columns: 1fr !important; } }`}</style>
     </div>

@@ -7,6 +7,37 @@ import {
   SavedJourney,
   computeTransferEstimate,
 } from '../data/fogmodeData';
+import type { JourneyResponse, JourneySearchCandidate } from '../api/types';
+import { createJourney } from '../api/client';
+
+const ACTIVE_JOURNEY_KEY = 'fogmode.active-journey-id.v1';
+
+function formatIstTime(value: string): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(value));
+}
+
+export function mapSearchCandidate(item: JourneySearchCandidate): JourneyCandidate {
+  const [inbound, outbound] = item.legs;
+  const stop = (code: string) => ({ code, name: code, lat: 0, lng: 0, km: 0 });
+  const leg = (value: typeof inbound) => ({
+    trainNumber: value.train_number, trainName: `Train ${value.train_number}`, originStartDate: value.origin_start_date,
+    fromStation: value.from_station, fromName: value.from_station, toStation: value.to_station, toName: value.to_station,
+    scheduledDeparture: formatIstTime(value.scheduled_departure), scheduledArrival: formatIstTime(value.scheduled_arrival),
+    expectedDeparture: formatIstTime(value.scheduled_departure), expectedArrival: formatIstTime(value.scheduled_arrival),
+    delayMinutes: 0, platform: '—', coach: value.coach ?? '—', status: 'SCHEDULED' as const,
+    provenance: 'SCHEDULED' as const, freshness: 'UNKNOWN' as const, source: 'BACKEND',
+    routePoints: [stop(value.from_station), stop(item.connection_station), stop(value.to_station)],
+  });
+  const transfer = item.assessment.transfer.estimate_seconds ?? 0;
+  return {
+    id: `${inbound.train_number}-${outbound.train_number}-${inbound.origin_start_date}`,
+    connectionStation: item.connection_station, connectionName: item.connection_station,
+    inbound: leg(inbound), outbound: leg(outbound), guidedTransferSec: transfer,
+    unguidedTransferSec: transfer, accessibleTransferSec: transfer,
+    ticketAvailability: 'UNKNOWN', dataMode: 'REPLAY', destinationArrival: formatIstTime(item.destination_arrival),
+    tags: [item.assessment.risk_level, item.assessment.evidence_quality],
+  };
+}
 
 interface JourneyContextValue {
   candidate: JourneyCandidate;
@@ -34,6 +65,14 @@ interface JourneyContextValue {
   bufferSec: number;
   bufferMinSec: number;
   bufferMaxSec: number;
+  searchResults: JourneySearchCandidate[];
+  setSearchResults: (items: JourneySearchCandidate[]) => void;
+  selectedSearchCandidate: JourneySearchCandidate | null;
+  selectSearchCandidate: (item: JourneySearchCandidate) => void;
+  activeJourney: JourneyResponse | null;
+  setActiveJourney: (journey: JourneyResponse | null) => void;
+  journeyId: string | null;
+  createTrackedJourney: (item?: JourneySearchCandidate) => Promise<JourneyResponse>;
 }
 
 const JourneyContext = createContext<JourneyContextValue | null>(null);
@@ -60,6 +99,61 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   const [outboundDelayMin, setOutboundDelayMin] = useState(0);
   const [trainProgress, setTrainProgress] = useState(0.56);
   const [savedJourneys, setSavedJourneys] = useState<SavedJourney[]>(INITIAL_SAVED_JOURNEYS);
+  const [searchResults, setSearchResults] = useState<JourneySearchCandidate[]>([]);
+  const [selectedSearchCandidate, setSelectedSearchCandidate] = useState<JourneySearchCandidate | null>(null);
+  const [activeJourney, setActiveJourneyState] = useState<JourneyResponse | null>(null);
+  const [journeyId, setJourneyId] = useState<string | null>(() => localStorage.getItem(ACTIVE_JOURNEY_KEY));
+
+  const setActiveJourney = (journey: JourneyResponse | null) => {
+    setActiveJourneyState(journey);
+    setJourneyId(journey?.journey_id ?? null);
+    if (journey) localStorage.setItem(ACTIVE_JOURNEY_KEY, journey.journey_id);
+    else localStorage.removeItem(ACTIVE_JOURNEY_KEY);
+  };
+
+  const selectSearchCandidate = (item: JourneySearchCandidate) => {
+    setSelectedSearchCandidate(item);
+    setCandidate(mapSearchCandidate(item));
+  };
+
+  const createTrackedJourney = async (item?: JourneySearchCandidate) => {
+    const selected = item ?? selectedSearchCandidate;
+    if (!selected) throw new Error('Search and select a backend connection first.');
+    const [inbound, outbound] = selected.legs;
+    const journey = await createJourney({
+      legs: [
+        {
+          train_number: inbound.train_number,
+          origin_start_date: inbound.origin_start_date,
+          from_station: inbound.from_station,
+          to_station: inbound.to_station,
+          from_stop_sequence: inbound.from_stop_sequence,
+          to_stop_sequence: inbound.to_stop_sequence,
+          coach: inbound.coach ?? inboundCoach,
+        },
+        {
+          train_number: outbound.train_number,
+          origin_start_date: outbound.origin_start_date,
+          from_station: outbound.from_station,
+          to_station: outbound.to_station,
+          from_stop_sequence: outbound.from_stop_sequence,
+          to_stop_sequence: outbound.to_stop_sequence,
+          coach: outbound.coach ?? outboundCoach,
+        },
+      ],
+      connection_station: selected.connection_station,
+      passenger_profile: {
+        mobility: profile.mobility,
+        luggage: profile.luggage,
+        station_familiarity: profile.stationFamiliarity,
+        party_size: profile.partySize,
+        avoid_stairs: profile.avoidStairs,
+      },
+      data_mode: 'REPLAY',
+    });
+    setActiveJourney(journey);
+    return journey;
+  };
 
   const setCandidate = (c: JourneyCandidate) => {
     setCandidateState(c);
@@ -135,6 +229,9 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
         inboundDelayMin, setInboundDelayMin, outboundDelayMin, setOutboundDelayMin,
         trainProgress, setTrainProgress, savedJourneys, switchToAlternative,
         transfer, availableSec, bufferSec, bufferMinSec, bufferMaxSec,
+        searchResults, setSearchResults, selectedSearchCandidate, selectSearchCandidate,
+        activeJourney, setActiveJourney, journeyId,
+        createTrackedJourney,
       }}
     >
       {children}

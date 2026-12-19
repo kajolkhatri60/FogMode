@@ -1,30 +1,98 @@
 import { FormEvent, useState } from 'react';
 import { ArrowRight, CalendarDays, Clock3, MapPin, Search, ShieldCheck, SlidersHorizontal, TrainFront } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { JOURNEY_CANDIDATES, JourneyCandidate, addMinutesHHMM, classifyRisk, formatDuration } from '../data/fogmodeData';
-import { useJourney } from '../context/JourneyContext';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { JourneyCandidate, addMinutesHHMM, classifyRisk, formatDuration } from '../data/fogmodeData';
+import { mapSearchCandidate, useJourney } from '../context/JourneyContext';
+import { searchJourneys, searchTrains, ApiError } from '../api/client';
 
 export function PlanJourneyPage() {
   const navigate = useNavigate();
-  const { setCandidate, profile } = useJourney();
-  const [from, setFrom] = useState('Nashik Road (NK)');
-  const [to, setTo] = useState('Pune Jn (PUNE)');
+  const location = useLocation();
+  const { profile, searchResults, setSearchResults, selectSearchCandidate, createTrackedJourney } = useJourney();
+  const [from, setFrom] = useState(() => (location.state as { from?: string } | null)?.from || 'AAA');
+  const [to, setTo] = useState(() => (location.state as { to?: string } | null)?.to || 'BBB');
   const [interchange, setInterchange] = useState('KYN');
-  const [date, setDate] = useState('2026-12-19');
+  const [date, setDate] = useState(() => (location.state as { date?: string } | null)?.date || '2026-12-17');
   const [filterMode, setFilterMode] = useState<'all' | 'safe' | 'accessible'>('all');
   const [searchNotice, setSearchNotice] = useState('');
+  const [searchError, setSearchError] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [trainItems, setTrainItems] = useState<Array<Record<string, unknown>> | null>(null);
+  const [trainError, setTrainError] = useState('');
+  const [searchingTrains, setSearchingTrains] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const loadDemoRoute = () => {
+    setFrom('AAA');
+    setTo('BBB');
+    setInterchange('KYN');
+    setDate('2026-12-17');
+    setSearchResults([]);
+    setSearchNotice('Verified synthetic demo loaded. Select Find connections to query AWS.');
+    setSearchError('');
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setSearchNotice(`Showing 3 ranked two-leg connections via ${interchange} for ${date}. Live timetable API is not connected; fixtures are labeled REPLAY / TIMETABLE.`);
+    setSearching(true);
+    setSearchError('');
+    setSearchNotice('');
+    try {
+      const result = await searchJourneys({
+        from, to, date,
+        profile: {
+          mobility: profile.mobility,
+          luggage: profile.luggage,
+          station_familiarity: profile.stationFamiliarity,
+          party_size: profile.partySize,
+          avoid_stairs: profile.avoidStairs,
+        },
+      });
+      setSearchResults(result.items);
+      setSearchNotice(result.disclaimer ?? `${result.items.length} backend connections returned. Data mode: ${result.data_mode}.`);
+    } catch (error) {
+      setSearchResults([]);
+      setSearchError(error instanceof ApiError ? error.message : 'Could not reach the FogMode API. Check the API URL and your connection.');
+    } finally {
+      setSearching(false);
+    }
   };
 
-  const selectCandidate = (cand: JourneyCandidate, goSetup: boolean) => {
-    setCandidate(cand);
-    navigate(goSetup ? '/setup' : '/active');
+  const handleTrainSearch = async () => {
+    setSearchingTrains(true);
+    setTrainError('');
+    try {
+      const result = await searchTrains({ from, to, date });
+      setTrainItems(result.items);
+      if (result.disclaimer) setTrainError(result.disclaimer);
+    } catch (error) {
+      setTrainItems([]);
+      setTrainError(error instanceof ApiError ? error.message : 'Could not search trains through AWS.');
+    } finally {
+      setSearchingTrains(false);
+    }
   };
 
-  const visible = JOURNEY_CANDIDATES.filter((c) => {
+  const [creating, setCreating] = useState(false);
+  const selectCandidate = async (cand: JourneyCandidate, goSetup: boolean) => {
+    const selected = searchResults.find((item) => `${item.legs[0].train_number}-${item.legs[1].train_number}-${item.legs[0].origin_start_date}` === cand.id);
+    if (selected) selectSearchCandidate(selected);
+    if (goSetup) {
+      navigate('/setup');
+      return;
+    }
+    setCreating(true);
+    setSearchError('');
+    try {
+      await createTrackedJourney(selected);
+      navigate('/active');
+    } catch (error) {
+      setSearchError(error instanceof Error ? error.message : 'Could not start journey monitoring.');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const visible = searchResults.map(mapSearchCandidate).filter((c) => {
     if (filterMode === 'all') return true;
     const [ih, im] = c.inbound.expectedArrival.split(':').map(Number);
     const [oh, om] = c.outbound.expectedDeparture.split(':').map(Number);
@@ -44,7 +112,7 @@ export function PlanJourneyPage() {
             Compare inbound delay risk, platform transfer buffers at Kalyan Junction, and onward arrival before you commit to a connection.
           </p>
         </div>
-        <span className="fm-pill fm-pill--replay"><span className="fm-dot" /> REPLAY · Timetable fixtures</span>
+        <span className="fm-pill fm-pill--replay"><span className="fm-dot" /> BACKEND · Replay timetable</span>
       </div>
 
       {/* IRCTC / RailRadar inspired search bar */}
@@ -52,12 +120,12 @@ export function PlanJourneyPage() {
         <div className="journey-search__form">
           <label className="search-field">
             <span>From</span>
-            <div><MapPin size={16} /><input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Origin station" /></div>
+            <div><MapPin size={16} /><input value={from} onChange={(e) => setFrom(e.target.value.toUpperCase())} placeholder="Station code (e.g. AAA)" required /></div>
           </label>
           <span className="search-field__swap" aria-hidden="true"><ArrowRight size={16} /></span>
           <label className="search-field">
             <span>To</span>
-            <div><MapPin size={16} /><input value={to} onChange={(e) => setTo(e.target.value)} placeholder="Destination station" /></div>
+            <div><MapPin size={16} /><input value={to} onChange={(e) => setTo(e.target.value.toUpperCase())} placeholder="Station code (e.g. BBB)" required /></div>
           </label>
           <label className="search-field search-field--interchange">
             <span>Interchange Hub</span>
@@ -73,18 +141,35 @@ export function PlanJourneyPage() {
             <span>Travel Date</span>
             <div><CalendarDays size={16} /><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
           </label>
-          <button type="submit" className="button button--primary journey-search__submit">
-            <Search size={15} /> Find connections
+          <button type="submit" className="button button--primary journey-search__submit" disabled={searching}>
+            <Search size={15} /> {searching ? 'Searching…' : 'Find connections'}
           </button>
         </div>
         {searchNotice && <p className="journey-search__message" role="status">{searchNotice}</p>}
+        {searchError && <p className="journey-search__message" role="alert">{searchError}</p>}
+        <button type="button" className="button button--outline" style={{ minHeight: 34, marginTop: 10, fontSize: 11.5 }} onClick={loadDemoRoute}>
+          Load verified demo route (AAA → BBB)
+        </button>
+        <button type="button" className="button button--outline" style={{ minHeight: 34, marginTop: 10, marginLeft: 8, fontSize: 11.5 }} disabled={searchingTrains} onClick={() => void handleTrainSearch()}>
+          {searchingTrains ? 'Searching trains…' : 'Search individual trains'}
+        </button>
       </form>
+
+      {trainItems && <section className="fm-card" style={{ marginBottom: 18 }}>
+        <h2 className="fm-card__title">Individual train search · Replay</h2>
+        {trainError && <p style={{ fontSize: 12.5 }}>{trainError}</p>}
+        {trainItems.length === 0 ? <p>No train legs matched these station codes and date.</p> : <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+          {trainItems.map((item, index) => <div key={`${String(item.train_number)}-${index}`} style={{ borderTop: '1px solid var(--line)', paddingTop: 8, fontSize: 12.5 }}>
+            <b>Train {String(item.train_number)}</b> · {String(item.from_station)} → {String(item.to_station)} · {String(item.scheduled_departure)} – {String(item.scheduled_arrival)}
+          </div>)}
+        </div>}
+      </section>}
 
       {/* Filter pills */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
         <div className="fm-tabs" role="tablist" aria-label="Filter candidates">
           {([
-            ['all', 'All routes (3)'],
+            ['all', `All routes (${searchResults.length})`],
             ['safe', 'Safest buffer'],
             ['accessible', 'Same island / step-free'],
           ] as const).map(([key, label]) => (
@@ -100,7 +185,12 @@ export function PlanJourneyPage() {
 
       {/* Ranked connection cards */}
       <div style={{ display: 'grid', gap: 15 }}>
+        {!searching && searchResults.length === 0 && (
+          <div className="fm-card" role="status">Enter station codes and a date, then select <b>Find connections</b>. The verified AWS demo uses AAA → KYN → BBB on 17 Dec 2026 and is synthetic replay data.</div>
+        )}
         {visible.map((cand) => {
+          const backendItem = searchResults.find((item) => `${item.legs[0].train_number}-${item.legs[1].train_number}-${item.legs[0].origin_start_date}` === cand.id);
+          const backendAssessment = backendItem?.assessment;
           const [ih, im] = cand.inbound.expectedArrival.split(':').map(Number);
           const [oh, om] = cand.outbound.expectedDeparture.split(':').map(Number);
           const availableSec = (oh * 60 + om - (ih * 60 + im)) * 60;
@@ -114,7 +204,7 @@ export function PlanJourneyPage() {
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                   <span className="fm-pill" style={{ background: risk.bg, color: risk.color }}>
-                    <span className="fm-dot" /> {risk.label}
+                    <span className="fm-dot" /> {backendAssessment?.risk_level ?? 'UNKNOWN'}
                   </span>
                   <span className={`fm-pill ${cand.dataMode === 'REPLAY' ? 'fm-pill--replay' : 'fm-pill--timetable'}`}>
                     {cand.dataMode}
@@ -154,10 +244,10 @@ export function PlanJourneyPage() {
                     Transfer at {cand.connectionStation}
                   </div>
                   <div style={{ fontSize: 20, fontWeight: 800, color: risk.color, marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>
-                    {formatDuration(bufSec)} buffer
+                    {backendAssessment?.buffer_seconds == null ? 'Unknown' : formatDuration(backendAssessment.buffer_seconds)} buffer
                   </div>
                   <div style={{ fontSize: 11, color: '#55645d', marginTop: 2 }}>
-                    {formatDuration(availableSec)} window · {formatDuration(reqSec)} walk · Latest arr {latestArr}
+                    {backendAssessment?.available_seconds == null ? 'Available window unknown' : `${formatDuration(backendAssessment.available_seconds)} window`} · Transfer {backendAssessment?.transfer.estimate_seconds == null ? 'unknown' : formatDuration(backendAssessment.transfer.estimate_seconds)} · Latest arr {backendAssessment?.latest_feasible_arrival ?? latestArr}
                   </div>
                 </div>
 
@@ -185,8 +275,8 @@ export function PlanJourneyPage() {
                   <button type="button" className="button button--outline" style={{ minHeight: 38, fontSize: 12.5 }} onClick={() => selectCandidate(cand, true)}>
                     Customize profile
                   </button>
-                  <button type="button" className="button button--primary" style={{ minHeight: 38, fontSize: 12.5 }} onClick={() => selectCandidate(cand, false)}>
-                    <ShieldCheck size={14} /> Track connection <ArrowRight size={14} />
+                  <button type="button" className="button button--primary" style={{ minHeight: 38, fontSize: 12.5 }} disabled={creating} onClick={() => void selectCandidate(cand, false)}>
+                    <ShieldCheck size={14} /> {creating ? 'Starting…' : 'Track connection'} <ArrowRight size={14} />
                   </button>
                 </div>
               </div>

@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Clock3, Footprints, Layers, Map, MoveHorizontal, RotateCcw, Ruler, Volume2 } from 'lucide-react';
 import { KYN_COACHES, formatDuration } from '../data/fogmodeData';
 import { useJourney } from '../context/JourneyContext';
 import { LiveTrainMap } from '../components/maps/LiveTrainMap';
 import { CameraTarget, KynStation3D } from '../components/station/KynStation3D';
 import { KynBlueprint2D } from '../components/station/KynBlueprint2D';
+import { ApiError, getNavigationRoute } from '../api/client';
 
 const SCALE_X = 1;
 const stationX = (meters: number) => (meters - 292.5) * SCALE_X;
@@ -21,12 +22,31 @@ export function StationMapPage() {
     inboundPlatform, setInboundPlatform, outboundPlatform, setOutboundPlatform,
     inboundCoach, setInboundCoach, outboundCoach, setOutboundCoach,
     transfer,
+    profile,
   } = useJourney();
 
   const [view, setView] = useState<'3d' | 'live' | 'blueprint'>('3d');
   const [activeStep, setActiveStep] = useState(0);
   const [cameraGoal, setCameraGoal] = useState<CameraTarget | null>(null);
   const [speaking, setSpeaking] = useState(false);
+  const [apiRoute, setApiRoute] = useState<Record<string, unknown> | null>(null);
+  const [apiRouteError, setApiRouteError] = useState('');
+
+  useEffect(() => {
+    const platformCode = (platform: string) => platform === '2' || platform === '3' ? '2' : platform === '4' || platform === '5' ? '4' : platform === '7' || platform === '6' ? '7' : null;
+    const fromCode = platformCode(inboundPlatform);
+    const toCode = platformCode(outboundPlatform);
+    if (!fromCode || !toCode) {
+      setApiRoute(null);
+      setApiRouteError('The backend demo route supports platforms 2, 4 and 7.');
+      return;
+    }
+    let cancelled = false;
+    getNavigationRoute({ station: 'KYN', from_platform: fromCode, to_platform: toCode, avoid_stairs: profile.avoidStairs })
+      .then((route) => { if (!cancelled) { setApiRoute(route); setApiRouteError(''); } })
+      .catch((error: unknown) => { if (!cancelled) { setApiRoute(null); setApiRouteError(error instanceof ApiError ? error.message : 'Could not load the simulated route from AWS.'); } });
+    return () => { cancelled = true; };
+  }, [inboundPlatform, outboundPlatform, profile.avoidStairs]);
 
   const fromKey = inboundPlatform === '1' || inboundPlatform === '1A' ? '1A' : inboundPlatform === '3' || inboundPlatform === '2' ? '2' : inboundPlatform === '5' || inboundPlatform === '4' ? '4' : '7';
   const toKey = outboundPlatform === '1' || outboundPlatform === '1A' ? '1A' : outboundPlatform === '3' || outboundPlatform === '2' ? '2' : outboundPlatform === '5' || outboundPlatform === '4' ? '4' : '7';
@@ -196,6 +216,13 @@ export function StationMapPage() {
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}><MoveHorizontal size={13} color="#2454e8" /> {transfer.walkDistanceM} m total walk</span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}><Footprints size={13} color="#2454e8" /> {sameIsland ? 'Level walk · no stairs' : transfer.usesLift ? 'Elevator / lift (step-free)' : '1 flight of stairs (elevator available)'}</span>
             </div>
+          </div>
+
+          <div style={{ padding: '11px 13px', borderRadius: 10, background: '#fff8e3', border: '1px solid #ebd498', marginBottom: 14, fontSize: 12 }} aria-live="polite">
+            <strong>Backend route: {String(apiRoute?.status ?? (apiRouteError ? 'Unavailable' : 'Loading'))}</strong>
+            <div style={{ marginTop: 4 }}>{apiRouteError || (apiRoute ? String(apiRoute.disclaimer) : 'Requesting the KYN demo route from AWS…')}</div>
+            {apiRoute && <div style={{ marginTop: 4 }}>Backend estimate: {apiRoute.duration_seconds == null ? 'Unknown' : formatDuration(Number(apiRoute.duration_seconds))} · {String(apiRoute.distance_m ?? 'Unknown')} m · Physically verified: No</div>}
+            {Array.isArray(apiRoute?.instructions) && <ol style={{ margin: '6px 0 0', paddingLeft: 18 }}>{(apiRoute.instructions as string[]).map((instruction, index) => <li key={`${index}-${instruction}`}>{instruction}</li>)}</ol>}
           </div>
 
           {/* Interactive numbered step list with vertical rail */}

@@ -1,10 +1,19 @@
+import { useEffect, useState } from 'react';
 import { ArrowRight, CalendarDays, CheckCircle2, Clock3, ShieldAlert, TrainFront } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { classifyRisk, formatDuration } from '../data/fogmodeData';
 import { useJourney } from '../context/JourneyContext';
+import { ApiError, getJourney } from '../api/client';
 
 export function MyJourneysPage() {
-  const { candidate, inboundDelayMin, bufferSec, savedJourneys } = useJourney();
+  const { candidate, inboundDelayMin, bufferSec, savedJourneys, activeJourney, setActiveJourney, journeyId } = useJourney();
+  const [journeyError, setJourneyError] = useState('');
+  useEffect(() => {
+    if (!journeyId || activeJourney) return;
+    getJourney(journeyId).then(setActiveJourney).catch((error: unknown) => {
+      setJourneyError(error instanceof ApiError ? error.message : 'Could not load your saved journey from AWS.');
+    });
+  }, [journeyId, activeJourney]);
   const activeRisk = classifyRisk(bufferSec);
 
   const upcoming = savedJourneys.filter((j) => j.status === 'UPCOMING');
@@ -24,7 +33,20 @@ export function MyJourneysPage() {
       </div>
 
       {/* Highlighted Active Journey */}
-      <section className="fm-card fm-card--dark" style={{ marginBottom: 24 }}>
+      {journeyError && <p role="alert" className="fm-card" style={{ color: '#a82c2c' }}>{journeyError}</p>}
+      {activeJourney ? (
+        <section className="fm-card fm-card--dark" style={{ marginBottom: 24 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span className="fm-pill">{activeJourney.status} · AWS {activeJourney.data_mode}</span>
+            <span className="fm-pill">Backend risk: {activeJourney.assessment.risk_level}</span>
+          </div>
+          <h2 style={{ margin: '14px 0 6px', fontSize: 23 }}>{activeJourney.legs[0].from_station} → {activeJourney.connection_station} → {activeJourney.legs[1].to_station}</h2>
+          <p className="fm-card__sub">Train {activeJourney.legs[0].train_number} → Train {activeJourney.legs[1].train_number} · Buffer {activeJourney.assessment.buffer_seconds == null ? 'Unknown' : formatDuration(activeJourney.assessment.buffer_seconds)}</p>
+          <div style={{ display: 'flex', gap: 9, marginTop: 12 }}>
+            <Link to="/active" className="button" style={{ background: '#d4b472', color: '#0a2f25', minHeight: 40 }}>Open AWS dashboard <ArrowRight size={14} /></Link>
+          </div>
+        </section>
+      ) : <section className="fm-card fm-card--dark" style={{ marginBottom: 24 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span className="fm-pill" style={{ background: 'rgba(120,227,168,0.18)', color: '#9cf0be' }}>
@@ -55,7 +77,7 @@ export function MyJourneysPage() {
             </Link>
           </div>
         </div>
-      </section>
+      </section>}
 
       <div className="fm-grid-2">
         <div>

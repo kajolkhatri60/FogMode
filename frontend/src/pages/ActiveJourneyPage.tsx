@@ -1,15 +1,41 @@
+import { useEffect, useState } from 'react';
 import { ArrowRight, Bell, Clock3, Compass, Layers, Route, Share2, ShieldAlert, ShieldCheck, TrainFront } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { addMinutesHHMM, classifyRisk, formatDuration } from '../data/fogmodeData';
 import { useJourney } from '../context/JourneyContext';
 import { LiveTrainMap } from '../components/maps/LiveTrainMap';
+import { getJourney, ApiError, endJourney, submitPassengerFeedback } from '../api/client';
 
 export function ActiveJourneyPage() {
   const {
     candidate, inboundPlatform, outboundPlatform, inboundCoach, outboundCoach,
     inboundDelayMin, setInboundDelayMin, outboundDelayMin, setOutboundDelayMin,
     transfer, availableSec, bufferSec, bufferMinSec, bufferMaxSec,
+    activeJourney, setActiveJourney, journeyId,
   } = useJourney();
+  const [backendError, setBackendError] = useState('');
+  const [ending, setEnding] = useState(false);
+  const [feedbackCondition, setFeedbackCondition] = useState<'CROWDED' | 'CLOSED' | 'LIFT_UNAVAILABLE'>('CROWDED');
+
+  useEffect(() => {
+    if (!journeyId) return;
+    let stopped = false;
+    let timer: number | undefined;
+    const refresh = async () => {
+      if (document.hidden || !navigator.onLine) return;
+      try {
+        const latest = await getJourney(journeyId);
+        if (!stopped) { setActiveJourney(latest); setBackendError(''); }
+      } catch (error) {
+        if (!stopped) setBackendError(error instanceof ApiError ? error.message : 'Unable to refresh this journey from the API.');
+      }
+    };
+    void refresh();
+    const onVisibility = () => { if (!document.hidden) void refresh(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    timer = window.setInterval(() => { void refresh(); }, 30_000);
+    return () => { stopped = true; window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisibility); };
+  }, [journeyId]);
 
   const risk = classifyRisk(bufferSec);
   const expectedInboundArr = addMinutesHHMM(candidate.inbound.scheduledArrival, inboundDelayMin);
@@ -54,6 +80,47 @@ export function ActiveJourneyPage() {
           <span className="fm-pill fm-pill--fresh">Updated 1 min ago</span>
         </div>
       </div>
+
+      {journeyId && (
+        <section className="fm-card" style={{ marginBottom: 18, borderColor: '#b9d9c7' }} aria-live="polite">
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+            <div>
+              <strong>Connected to AWS journey API</strong>
+              <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>Journey {journeyId} · {activeJourney?.status ?? 'Loading'} · {activeJourney?.data_mode ?? 'Loading assessment'}</div>
+            </div>
+            {activeJourney && <span className="fm-pill">Backend risk: {activeJourney.assessment.risk_level}</span>}
+          </div>
+          {activeJourney && <p style={{ margin: '10px 0 0', fontSize: 13 }}>Backend recommendation: <b>{activeJourney.assessment.recommended_action.replaceAll('_', ' ')}</b> · Buffer {activeJourney.assessment.buffer_seconds == null ? 'Unknown' : formatDuration(activeJourney.assessment.buffer_seconds)}</p>}
+          {activeJourney?.assessment.reasons.length ? <ul style={{ margin: '8px 0 0', fontSize: 12 }}>{activeJourney.assessment.reasons.map((reason) => <li key={reason.code}>{reason.code}: {reason.message}</li>)}</ul> : null}
+          {backendError && <p role="alert" style={{ color: '#a82c2c', marginBottom: 0 }}>{backendError}</p>}
+          {activeJourney?.status === 'ACTIVE' && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+            {(['COMPLETED', 'CANCELLED'] as const).map((status) => <button key={status} type="button" className="button button--outline" disabled={ending} onClick={async () => {
+              setEnding(true); setBackendError('');
+              try { setActiveJourney(await endJourney(activeJourney, status)); }
+              catch (error) { setBackendError(error instanceof ApiError ? error.message : 'Could not update journey status.'); }
+              finally { setEnding(false); }
+            }}>{ending ? 'Saving…' : `Mark ${status.toLowerCase()}`}</button>)}
+          </div>}
+          {activeJourney?.status === 'ACTIVE' && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--line)' }}>
+            <label style={{ fontSize: 12 }}>Report a station condition
+              <select value={feedbackCondition} onChange={(event) => setFeedbackCondition(event.target.value as typeof feedbackCondition)} style={{ marginLeft: 8 }}>
+                <option value="CROWDED">Crowded</option><option value="CLOSED">Area closed</option><option value="LIFT_UNAVAILABLE">Lift unavailable</option>
+              </select>
+            </label>
+            <button type="button" className="button button--outline" disabled={ending} onClick={async () => {
+              setEnding(true); setBackendError('');
+              try {
+                const response = await submitPassengerFeedback(activeJourney.journey_id, {
+                  type: 'STATION_CONDITION', station_code: activeJourney.connection_station,
+                  observed_at: new Date().toISOString(), condition: feedbackCondition,
+                });
+                setBackendError(response.message);
+              } catch (error) { setBackendError(error instanceof ApiError ? error.message : 'Could not submit the observation.'); }
+              finally { setEnding(false); }
+            }}>Send observation</button>
+          </div>}
+        </section>
+      )}
 
       <section className="fm-card fm-card--dark" style={{ marginBottom: 18 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 20, alignItems: 'center' }}>
