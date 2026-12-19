@@ -22,18 +22,28 @@ def main() -> None:
 
         shutil.copy2(source, destination)
 
-    fixture = Path(
-        "data/scenarios/journey_normal.json"
+    runtime_data = (
+        Path("data/scenarios/journey_normal.json"),
+        Path("data/processed/schedule_stops.jsonl.gz"),
     )
 
-    destination = artifact / fixture
+    for relative in runtime_data:
+        source = ROOT / relative
 
-    destination.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
+        if not source.is_file():
+            raise FileNotFoundError(
+                f"Required runtime data missing: {relative}"
+            )
 
-    shutil.copy2(ROOT / fixture, destination)
+        destination = artifact / relative
+        destination.parent.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+
+        shutil.copy2(source, destination)
+
+        print(f"Packaged runtime data: {relative}")
 
     print(f"FogMode source packaged into {artifact}")
 

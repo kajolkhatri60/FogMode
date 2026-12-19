@@ -155,7 +155,7 @@ Resources:
 
       Handler: backend.handlers.journey_api.lambda_handler
 
-      MemorySize: 256
+      MemorySize: 1024
 
       Timeout: 15
 
@@ -165,6 +165,7 @@ Resources:
           TRAIN_CACHE_TABLE_NAME: !Ref TrainCacheTableName
           ACTIVITY_TABLE_NAME: !Ref ActivityTableName
           FOGMODE_REPLAY_ENABLED: !Ref ReplayEnabled
+          FOGMODE_TIMETABLE_PATH: /var/task/data/processed/schedule_stops.jsonl.gz
           FOGMODE_LIVE_ENABLED: !Ref LiveEnabled
           RAILRADAR_API_KEY_SECRET_ARN: !Ref RailRadarSecretArn
           RAILRADAR_QUOTA_PERIOD_START: !Ref QuotaPeriodStart

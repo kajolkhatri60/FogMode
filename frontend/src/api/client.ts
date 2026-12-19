@@ -6,7 +6,10 @@ import type {
   RescueResponse,
 } from './types';
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '')
+  .trim()
+  .replace(/\/+$/, '')
+  .replace(/\/v1$/, '');
 const OWNER_TOKEN_KEY = 'fogmode.owner-token.v1';
 
 export class ApiError extends Error {
