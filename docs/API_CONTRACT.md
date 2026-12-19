@@ -579,4 +579,9 @@ These implemented extensions supersede earlier proposed-only contracts.
 - 592 local automated tests passed.
 - Ruff checks passed.
 - SAM template validation passed.
-- Final cloud deployment and endpoint smoke testing remain release gates.
+- Final AWS deployment completed successfully.
+- All 19 cloud product integration checks passed.
+- EventBridge successfully continued monitoring a switched journey.
+- Cloud smoke test journey monitoring was cancelled after verification.
+- Live railway operation remains disabled; the verified MVP uses REPLAY.
+- Real timetable redistribution and physical navigation validation remain pending.
