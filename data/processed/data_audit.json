@@ -1,0 +1,101 @@
+{
+  "generated_at_utc": "2026-12-18T11:31:49+00:00",
+  "schedule": {
+    "source": "train_schedule_india.csv",
+    "sha256": "ca6b9a677212601e303f8ba8ea3f7639133a9ffa7f6208649cbae3140de84235",
+    "raw_rows": 186124,
+    "invalid_sequence_rows_quarantined": 5,
+    "invalid_identity_rows_quarantined": 0,
+    "duplicate_train_sequence_keys": 0,
+    "duplicate_rows_in_keys": 0,
+    "validated_rows": 186119,
+    "unique_train_numbers": 11112,
+    "unique_station_codes": 8148,
+    "indexed_rows": 186119,
+    "coverage": "undated timetable snapshot; not live or operating-day verified",
+    "runtime_index": "schedule_stops.jsonl.gz",
+    "index_trains": 11112,
+    "zero_placeholder_departures": 1969
+  },
+  "history_12919": {
+    "source": "12919.csv",
+    "sha256": "ee69e83376bf3ca81b65c58d03b3e575488505d986150e2525cfc40e22e2268d",
+    "rows": 87986,
+    "reported_rows": 78782,
+    "distinct_station_codes": 73,
+    "exact_duplicate_rows": 350,
+    "rows_after_exact_deduplication": 87636,
+    "duplicate_date_train_station_sequence_keys": 352,
+    "duplicate_date_train_station_sequence_rows": 352,
+    "conflicting_keys_after_exact_deduplication": 2,
+    "conflicting_rows_excluded_from_statistics": 4,
+    "unreported_rows": 9204,
+    "missing_arrival_delay_rows": 15246,
+    "missing_departure_delay_rows": 12726,
+    "date_min": "2020-01-01",
+    "date_max": "2026-08-31",
+    "arrival_delay_samples": 70130,
+    "arrival_delay_quantiles_minutes": {
+      "p10": 7.0,
+      "p50": 42.0,
+      "p90": 226.0
+    },
+    "reported_stop_to_stop_delay_change_samples": 68385,
+    "reported_stop_to_stop_delay_change_quantiles_minutes": {
+      "p10": -14.0,
+      "p50": 3.0,
+      "p90": 20.0
+    },
+    "warning": "Historical total delay quantiles are descriptive only; do not add them to live ETA or treat as remaining-delay uncertainty."
+  },
+  "timetable_patterns": {
+    "source": "timetable_patterns_combined.csv",
+    "sha256": "10710143c923e58471aa58985eb61fdc6e969ea87cb4bca2dbae22f31bd513a7",
+    "rows": 208660,
+    "columns": [
+      "train_no",
+      "train_name",
+      "train_type",
+      "corridor_id",
+      "entry_time",
+      "exit_time",
+      "direction",
+      "days_of_week"
+    ],
+    "distinct_days_of_week": [
+      "1234567"
+    ]
+  },
+  "station_validation": {
+    "source": "station_validation.csv",
+    "sha256": "2dc5dc9edb20bddb24ac8d74bf09ce614df2b211816d1dc12f5916bacf24a5bf",
+    "rows": 819,
+    "blank_station_codes": 20,
+    "not_connected_to_physical_railway": 175,
+    "use": "candidate QA reference only; not nationwide authoritative station identity"
+  },
+  "station_graph": {
+    "asset": "station_KYN_graph.json",
+    "status": "UNVERIFIED",
+    "pedestrian_features": 31,
+    "nodes": 107,
+    "directed_candidate_edges": 164,
+    "candidate_components": 25,
+    "platforms": 5,
+    "usable_verified_edges": 0,
+    "limitations": [
+      "No physical verification was supplied.",
+      "No platform-to-path connectors are inferred.",
+      "Level/layer gaps remain unknown; geometries are not joined by proximity.",
+      "No walking time is operationally verified; Dijkstra excludes all candidate edges by default."
+    ]
+  },
+  "other_inputs": {},
+  "limitations": [
+    "No labeled passenger connection outcomes",
+    "No matched two-train joint disruption samples",
+    "No validated transfer-time observations",
+    "No complete dated nationwide service calendar",
+    "KYN GeoJSON requires verified graph connectivity"
+  ]
+}
