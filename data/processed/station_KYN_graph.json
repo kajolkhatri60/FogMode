@@ -1,0 +1,5817 @@
+{
+  "station_code": "KYN",
+  "graph_version": "osm-candidate-v1",
+  "verification_status": "UNVERIFIED",
+  "source": "OPENSTREETMAP_OVERPASS_GEOJSON",
+  "source_timestamp": "2026-12-17T17:21:19Z",
+  "attribution": "\u00a9 OpenStreetMap contributors; ODbL",
+  "walk_speed_mps_assumption": 1.0,
+  "pedestrian_feature_count": 31,
+  "candidate_component_count": 25,
+  "platforms": [
+    {
+      "osm_id": "way/458916934",
+      "ref": "1",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73.131049,
+              19.2357889
+            ],
+            [
+              73.1310169,
+              19.2358724
+            ],
+            [
+              73.1309964,
+              19.2359236
+            ],
+            [
+              73.1309213,
+              19.2358969
+            ],
+            [
+              73.1296741,
+              19.2354526
+            ],
+            [
+              73.1296902,
+              19.2354082
+            ],
+            [
+              73.128605,
+              19.234998
+            ],
+            [
+              73.1286216,
+              19.2349709
+            ],
+            [
+              73.126957,
+              19.2343743
+            ],
+            [
+              73.1268398,
+              19.2343323
+            ],
+            [
+              73.1268704,
+              19.2342724
+            ],
+            [
+              73.1269888,
+              19.2343154
+            ],
+            [
+              73.1309852,
+              19.2357658
+            ],
+            [
+              73.131049,
+              19.2357889
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "osm_id": "way/458916935",
+      "ref": "6;7",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73.1284419,
+              19.2342491
+            ],
+            [
+              73.12845,
+              19.2342162
+            ],
+            [
+              73.1289976,
+              19.234354
+            ],
+            [
+              73.1294665,
+              19.234472
+            ],
+            [
+              73.1301586,
+              19.23471
+            ],
+            [
+              73.1327335,
+              19.2356319
+            ],
+            [
+              73.1328881,
+              19.2356986
+            ],
+            [
+              73.1332967,
+              19.235875
+            ],
+            [
+              73.1336722,
+              19.2360472
+            ],
+            [
+              73.1336562,
+              19.2360725
+            ],
+            [
+              73.132854,
+              19.235783
+            ],
+            [
+              73.1295229,
+              19.2345809
+            ],
+            [
+              73.1289652,
+              19.2344097
+            ],
+            [
+              73.1284419,
+              19.2342491
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "osm_id": "way/458916936",
+      "ref": "2;3",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73.1301386,
+              19.2351852
+            ],
+            [
+              73.1305082,
+              19.2353167
+            ],
+            [
+              73.1325323,
+              19.236037
+            ],
+            [
+              73.1331326,
+              19.2362656
+            ],
+            [
+              73.1331841,
+              19.2362852
+            ],
+            [
+              73.1331626,
+              19.2363536
+            ],
+            [
+              73.1330965,
+              19.2363295
+            ],
+            [
+              73.1304821,
+              19.2353776
+            ],
+            [
+              73.1300966,
+              19.2352372
+            ],
+            [
+              73.1298865,
+              19.2351199
+            ],
+            [
+              73.1301386,
+              19.2351852
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "osm_id": "way/458916937",
+      "ref": "4;5",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73.1273825,
+              19.2340339
+            ],
+            [
+              73.1273932,
+              19.2340085
+            ],
+            [
+              73.1280247,
+              19.2342096
+            ],
+            [
+              73.1282998,
+              19.2342972
+            ],
+            [
+              73.1294934,
+              19.2346644
+            ],
+            [
+              73.1322556,
+              19.2356624
+            ],
+            [
+              73.1324653,
+              19.2357382
+            ],
+            [
+              73.1324454,
+              19.2358133
+            ],
+            [
+              73.1324406,
+              19.2358552
+            ],
+            [
+              73.1322031,
+              19.2357853
+            ],
+            [
+              73.128004,
+              19.2342597
+            ],
+            [
+              73.1273825,
+              19.2340339
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "osm_id": "way/458916938",
+      "ref": "1;1A",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73.1262214,
+              19.2339208
+            ],
+            [
+              73.1274462,
+              19.2343647
+            ],
+            [
+              73.1310994,
+              19.2356929
+            ],
+            [
+              73.1311255,
+              19.2357052
+            ],
+            [
+              73.1310844,
+              19.2357735
+            ],
+            [
+              73.131061,
+              19.2357655
+            ],
+            [
+              73.1274201,
+              19.234425
+            ],
+            [
+              73.1261986,
+              19.2339766
+            ],
+            [
+              73.1262214,
+              19.2339208
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "node_id": "kyn_0fc334cf0672",
+      "latitude": 19.2358592,
+      "longitude": 73.1303146,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/49602510"
+    },
+    {
+      "node_id": "kyn_cd1dfcbd03bf",
+      "latitude": 19.2358208,
+      "longitude": 73.1303289,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/49602510"
+    },
+    {
+      "node_id": "kyn_cf32d1bccee1",
+      "latitude": 19.2357393,
+      "longitude": 73.1303591,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/49602510"
+    },
+    {
+      "node_id": "kyn_ec3b5717690d",
+      "latitude": 19.2349084,
+      "longitude": 73.1306677,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/49602510"
+    },
+    {
+      "node_id": "kyn_8d85bee4e602",
+      "latitude": 19.2348213,
+      "longitude": 73.1304295,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/49602510"
+    },
+    {
+      "node_id": "kyn_283e3fd8b053",
+      "latitude": 19.232402,
+      "longitude": 73.1313808,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/49602510"
+    },
+    {
+      "node_id": "kyn_b0840b660a01",
+      "latitude": 19.2361546,
+      "longitude": 73.1307683,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873970"
+    },
+    {
+      "node_id": "kyn_32826d6870a6",
+      "latitude": 19.2360569,
+      "longitude": 73.1308114,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873970"
+    },
+    {
+      "node_id": "kyn_03f02000cbc3",
+      "latitude": 19.2355297,
+      "longitude": 73.131008,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873970"
+    },
+    {
+      "node_id": "kyn_877c11c3ea56",
+      "latitude": 19.2353479,
+      "longitude": 73.1310758,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873970"
+    },
+    {
+      "node_id": "kyn_d7afdc1ffc01",
+      "latitude": 19.2350015,
+      "longitude": 73.131205,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873970"
+    },
+    {
+      "node_id": "kyn_a7e53e4376cf",
+      "latitude": 19.2348992,
+      "longitude": 73.1312431,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873970"
+    },
+    {
+      "node_id": "kyn_2bc8f9b76f1e",
+      "latitude": 19.2361521,
+      "longitude": 73.1310585,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873973"
+    },
+    {
+      "node_id": "kyn_ef2094e22133",
+      "latitude": 19.2376609,
+      "longitude": 73.1300978,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873973"
+    },
+    {
+      "node_id": "kyn_96bcc4baad98",
+      "latitude": 19.2378407,
+      "longitude": 73.1298664,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873973"
+    },
+    {
+      "node_id": "kyn_830c191484d4",
+      "latitude": 19.2381947,
+      "longitude": 73.1292366,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873973"
+    },
+    {
+      "node_id": "kyn_1fedc3c01b35",
+      "latitude": 19.2357649,
+      "longitude": 73.1289642,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873984"
+    },
+    {
+      "node_id": "kyn_e3a6240c3ef4",
+      "latitude": 19.2356962,
+      "longitude": 73.12926,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873984"
+    },
+    {
+      "node_id": "kyn_244909494e0b",
+      "latitude": 19.2356377,
+      "longitude": 73.129512,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873984"
+    },
+    {
+      "node_id": "kyn_a2214a048568",
+      "latitude": 19.2356542,
+      "longitude": 73.1297609,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873984"
+    },
+    {
+      "node_id": "kyn_2de5d8cde2af",
+      "latitude": 19.2358592,
+      "longitude": 73.1303146,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873984"
+    },
+    {
+      "node_id": "kyn_723ac34eace0",
+      "latitude": 19.2360569,
+      "longitude": 73.1308114,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873984"
+    },
+    {
+      "node_id": "kyn_0ae78b1882bc",
+      "latitude": 19.2364978,
+      "longitude": 73.132182,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/155873984"
+    },
+    {
+      "node_id": "kyn_e8b94f1d2365",
+      "latitude": 19.2324708,
+      "longitude": 73.1341337,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_ea016d75d2c3",
+      "latitude": 19.2329765,
+      "longitude": 73.1339713,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_be282aa4ac9f",
+      "latitude": 19.2332261,
+      "longitude": 73.1338451,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_ac90e28365d6",
+      "latitude": 19.2336552,
+      "longitude": 73.133628,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_127efe06f82a",
+      "latitude": 19.2340174,
+      "longitude": 73.1333464,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_31c49e3ba312",
+      "latitude": 19.2342934,
+      "longitude": 73.1332203,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_7cbf70455a10",
+      "latitude": 19.2348784,
+      "longitude": 73.133046,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_afca793f7b07",
+      "latitude": 19.2350399,
+      "longitude": 73.1329232,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_23e4daf98956",
+      "latitude": 19.2352172,
+      "longitude": 73.1327355,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_a44d51427a52",
+      "latitude": 19.2353759,
+      "longitude": 73.132682,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_b5aa69358c75",
+      "latitude": 19.2354263,
+      "longitude": 73.132665,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_f6e9fbead0cb",
+      "latitude": 19.2355303,
+      "longitude": 73.1326299,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_a1ff5587e701",
+      "latitude": 19.2356631,
+      "longitude": 73.1325817,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_4dea09e78513",
+      "latitude": 19.2358673,
+      "longitude": 73.1325075,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_2c58fc53e853",
+      "latitude": 19.2360485,
+      "longitude": 73.1324417,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_9ca3c6451db0",
+      "latitude": 19.2362601,
+      "longitude": 73.1323648,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_e0cfaf31f1c5",
+      "latitude": 19.2363445,
+      "longitude": 73.1322999,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_1085dd5f9b24",
+      "latitude": 19.2364978,
+      "longitude": 73.132182,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_2639d140d98c",
+      "latitude": 19.2365198,
+      "longitude": 73.1321587,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916918"
+    },
+    {
+      "node_id": "kyn_447a5d3c8562",
+      "latitude": 19.2318795,
+      "longitude": 73.1315856,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916922"
+    },
+    {
+      "node_id": "kyn_86fea88b475d",
+      "latitude": 19.232402,
+      "longitude": 73.1313808,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916922"
+    },
+    {
+      "node_id": "kyn_e8a85d277e5f",
+      "latitude": 19.2379924,
+      "longitude": 73.1329829,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916926"
+    },
+    {
+      "node_id": "kyn_64c72e66e440",
+      "latitude": 19.2379414,
+      "longitude": 73.1330419,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916926"
+    },
+    {
+      "node_id": "kyn_1ed49d5363f5",
+      "latitude": 19.2378098,
+      "longitude": 73.1328944,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916926"
+    },
+    {
+      "node_id": "kyn_dd42c73172d5",
+      "latitude": 19.2366706,
+      "longitude": 73.131999,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916927"
+    },
+    {
+      "node_id": "kyn_27fe71614dd6",
+      "latitude": 19.2371184,
+      "longitude": 73.1322855,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916927"
+    },
+    {
+      "node_id": "kyn_c9e9a36c283f",
+      "latitude": 19.2378098,
+      "longitude": 73.1328944,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916927"
+    },
+    {
+      "node_id": "kyn_36fd6246dd01",
+      "latitude": 19.235903,
+      "longitude": 73.1286926,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916929"
+    },
+    {
+      "node_id": "kyn_000f76791d89",
+      "latitude": 19.2358053,
+      "longitude": 73.1286954,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916929"
+    },
+    {
+      "node_id": "kyn_60629fcd556b",
+      "latitude": 19.2357649,
+      "longitude": 73.1289642,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916929"
+    },
+    {
+      "node_id": "kyn_fc4e6610b356",
+      "latitude": 19.2360457,
+      "longitude": 73.1293914,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916930"
+    },
+    {
+      "node_id": "kyn_2d027f6fc397",
+      "latitude": 19.2360484,
+      "longitude": 73.1293472,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916930"
+    },
+    {
+      "node_id": "kyn_796dedb30672",
+      "latitude": 19.235856,
+      "longitude": 73.1293311,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916930"
+    },
+    {
+      "node_id": "kyn_bf9d677d89c9",
+      "latitude": 19.235856,
+      "longitude": 73.1293311,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916931"
+    },
+    {
+      "node_id": "kyn_919d9cbfe23a",
+      "latitude": 19.2360738,
+      "longitude": 73.1305488,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916932"
+    },
+    {
+      "node_id": "kyn_f9736d25082e",
+      "latitude": 19.2360272,
+      "longitude": 73.1305668,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916932"
+    },
+    {
+      "node_id": "kyn_ec5145c24a18",
+      "latitude": 19.2361546,
+      "longitude": 73.1307683,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/458916933"
+    },
+    {
+      "node_id": "kyn_20c7ab283ed7",
+      "latitude": 19.2424244,
+      "longitude": 73.1307963,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/787877588"
+    },
+    {
+      "node_id": "kyn_b1e1641a2bc6",
+      "latitude": 19.2420243,
+      "longitude": 73.1306782,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/787877588"
+    },
+    {
+      "node_id": "kyn_f253274fa55c",
+      "latitude": 19.2416449,
+      "longitude": 73.1305907,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/787877588"
+    },
+    {
+      "node_id": "kyn_bb4e65d7ce0b",
+      "latitude": 19.2315453,
+      "longitude": 73.1354137,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/788100697"
+    },
+    {
+      "node_id": "kyn_b9a6c8af5fec",
+      "latitude": 19.2314893,
+      "longitude": 73.1356376,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/788100697"
+    },
+    {
+      "node_id": "kyn_9e335736857c",
+      "latitude": 19.2314868,
+      "longitude": 73.1357422,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/788100697"
+    },
+    {
+      "node_id": "kyn_358d3d80a521",
+      "latitude": 19.2315349,
+      "longitude": 73.1357959,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/788100697"
+    },
+    {
+      "node_id": "kyn_50ad1db092d0",
+      "latitude": 19.2317552,
+      "longitude": 73.1358951,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/788100697"
+    },
+    {
+      "node_id": "kyn_5c2bcf20b2b5",
+      "latitude": 19.233865,
+      "longitude": 73.1351258,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1081362796"
+    },
+    {
+      "node_id": "kyn_ba9d25e8955a",
+      "latitude": 19.2337045,
+      "longitude": 73.135168,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1081362796"
+    },
+    {
+      "node_id": "kyn_958d29ac9a8d",
+      "latitude": 19.2337045,
+      "longitude": 73.135168,
+      "level": "layer:-1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1081362797"
+    },
+    {
+      "node_id": "kyn_19494170be49",
+      "latitude": 19.2334944,
+      "longitude": 73.1352306,
+      "level": "layer:-1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1081362797"
+    },
+    {
+      "node_id": "kyn_6ca558225ba7",
+      "latitude": 19.2354263,
+      "longitude": 73.132665,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1120389411"
+    },
+    {
+      "node_id": "kyn_c79137cf77fb",
+      "latitude": 19.2351589,
+      "longitude": 73.1319818,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1120389411"
+    },
+    {
+      "node_id": "kyn_9301c117a994",
+      "latitude": 19.2350728,
+      "longitude": 73.1316653,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1120389411"
+    },
+    {
+      "node_id": "kyn_6ef61ae53874",
+      "latitude": 19.2351108,
+      "longitude": 73.1315231,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1120389411"
+    },
+    {
+      "node_id": "kyn_7858c1b3d523",
+      "latitude": 19.2350015,
+      "longitude": 73.131205,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1120389411"
+    },
+    {
+      "node_id": "kyn_9bc2c7aa31f1",
+      "latitude": 19.2366607,
+      "longitude": 73.1333685,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1120389412"
+    },
+    {
+      "node_id": "kyn_e648a5dee9b4",
+      "latitude": 19.2364581,
+      "longitude": 73.1326604,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1120389412"
+    },
+    {
+      "node_id": "kyn_73b70c6e6837",
+      "latitude": 19.2363445,
+      "longitude": 73.1322999,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1120389412"
+    },
+    {
+      "node_id": "kyn_14ec5209b073",
+      "latitude": 19.2355641,
+      "longitude": 73.1329742,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1120389413"
+    },
+    {
+      "node_id": "kyn_bc7564206d24",
+      "latitude": 19.2357986,
+      "longitude": 73.1328919,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1120389413"
+    },
+    {
+      "node_id": "kyn_e114793c9706",
+      "latitude": 19.2359956,
+      "longitude": 73.1328227,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1120389413"
+    },
+    {
+      "node_id": "kyn_b31cc909c32d",
+      "latitude": 19.2361665,
+      "longitude": 73.1327628,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1120389413"
+    },
+    {
+      "node_id": "kyn_86cc1be5de6e",
+      "latitude": 19.2364581,
+      "longitude": 73.1326604,
+      "level": "layer:2",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1120389413"
+    },
+    {
+      "node_id": "kyn_40a798d41e5c",
+      "latitude": 19.2332261,
+      "longitude": 73.1338451,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1327051135"
+    },
+    {
+      "node_id": "kyn_783c8ebb3c6c",
+      "latitude": 19.2332386,
+      "longitude": 73.1341541,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1327051135"
+    },
+    {
+      "node_id": "kyn_3102f733c3fc",
+      "latitude": 19.2331643,
+      "longitude": 73.1343182,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1327051135"
+    },
+    {
+      "node_id": "kyn_83e89194da57",
+      "latitude": 19.2333246,
+      "longitude": 73.1352352,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1327051135"
+    },
+    {
+      "node_id": "kyn_6c0abd1f4750",
+      "latitude": 19.2361665,
+      "longitude": 73.1327628,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1503397064"
+    },
+    {
+      "node_id": "kyn_33b008491f42",
+      "latitude": 19.2362258,
+      "longitude": 73.1329149,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1503397064"
+    },
+    {
+      "node_id": "kyn_5c170860c4bf",
+      "latitude": 19.2353479,
+      "longitude": 73.1310758,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1503397065"
+    },
+    {
+      "node_id": "kyn_dbd366baa388",
+      "latitude": 19.2354114,
+      "longitude": 73.1312927,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1503397065"
+    },
+    {
+      "node_id": "kyn_528c02fcaa84",
+      "latitude": 19.2352554,
+      "longitude": 73.1308421,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1503397066"
+    },
+    {
+      "node_id": "kyn_39ce5138eaed",
+      "latitude": 19.2355297,
+      "longitude": 73.131008,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1503397067"
+    },
+    {
+      "node_id": "kyn_aa13fe62a3ec",
+      "latitude": 19.2355978,
+      "longitude": 73.131194,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1503397067"
+    },
+    {
+      "node_id": "kyn_95d8aac07edc",
+      "latitude": 19.2354479,
+      "longitude": 73.1307799,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1503397068"
+    },
+    {
+      "node_id": "kyn_2518c7e18bc7",
+      "latitude": 19.2358673,
+      "longitude": 73.1325075,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1503397069"
+    },
+    {
+      "node_id": "kyn_7d560676f448",
+      "latitude": 19.2359956,
+      "longitude": 73.1328227,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1503397069"
+    },
+    {
+      "node_id": "kyn_0ffbed9bb640",
+      "latitude": 19.2360485,
+      "longitude": 73.1324417,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1503397070"
+    },
+    {
+      "node_id": "kyn_24c5c1a75a05",
+      "latitude": 19.2361043,
+      "longitude": 73.1325823,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1503397070"
+    },
+    {
+      "node_id": "kyn_425753566d7f",
+      "latitude": 19.2356631,
+      "longitude": 73.1325817,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1503397071"
+    },
+    {
+      "node_id": "kyn_0824959ce6a5",
+      "latitude": 19.2357986,
+      "longitude": 73.1328919,
+      "level": "layer:1",
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1503397071"
+    },
+    {
+      "node_id": "kyn_49022dadfd5a",
+      "latitude": 19.2358196,
+      "longitude": 73.1306311,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1550112354"
+    },
+    {
+      "node_id": "kyn_f4484fdffa3b",
+      "latitude": 19.2357393,
+      "longitude": 73.1303591,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1550112354"
+    },
+    {
+      "node_id": "kyn_dfda2c44b423",
+      "latitude": 19.2358208,
+      "longitude": 73.1303289,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1550112355"
+    },
+    {
+      "node_id": "kyn_154be83fc475",
+      "latitude": 19.235906,
+      "longitude": 73.1305937,
+      "level": null,
+      "landmark": null,
+      "platform": null,
+      "verified": false,
+      "source_osm_feature": "way/1550112355"
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "way/49602510:0:fwd",
+      "from_node_id": "kyn_0fc334cf0672",
+      "to_node_id": "kyn_cd1dfcbd03bf",
+      "distance_m": 4.53,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/49602510",
+      "segment": 0,
+      "weight_seconds_estimate": 4.53,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1303146,
+            19.2358592
+          ],
+          [
+            73.1303289,
+            19.2358208
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/49602510:0:rev",
+      "from_node_id": "kyn_cd1dfcbd03bf",
+      "to_node_id": "kyn_0fc334cf0672",
+      "distance_m": 4.53,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/49602510",
+      "segment": 0,
+      "weight_seconds_estimate": 4.53,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1303289,
+            19.2358208
+          ],
+          [
+            73.1303146,
+            19.2358592
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/49602510:1:fwd",
+      "from_node_id": "kyn_cd1dfcbd03bf",
+      "to_node_id": "kyn_cf32d1bccee1",
+      "distance_m": 9.6,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/49602510",
+      "segment": 1,
+      "weight_seconds_estimate": 9.6,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1303289,
+            19.2358208
+          ],
+          [
+            73.1303591,
+            19.2357393
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/49602510:1:rev",
+      "from_node_id": "kyn_cf32d1bccee1",
+      "to_node_id": "kyn_cd1dfcbd03bf",
+      "distance_m": 9.6,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/49602510",
+      "segment": 1,
+      "weight_seconds_estimate": 9.6,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1303591,
+            19.2357393
+          ],
+          [
+            73.1303289,
+            19.2358208
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/49602510:2:fwd",
+      "from_node_id": "kyn_cf32d1bccee1",
+      "to_node_id": "kyn_ec3b5717690d",
+      "distance_m": 97.91,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/49602510",
+      "segment": 2,
+      "weight_seconds_estimate": 97.91,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1303591,
+            19.2357393
+          ],
+          [
+            73.1306677,
+            19.2349084
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/49602510:2:rev",
+      "from_node_id": "kyn_ec3b5717690d",
+      "to_node_id": "kyn_cf32d1bccee1",
+      "distance_m": 97.91,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/49602510",
+      "segment": 2,
+      "weight_seconds_estimate": 97.91,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1306677,
+            19.2349084
+          ],
+          [
+            73.1303591,
+            19.2357393
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/49602510:3:fwd",
+      "from_node_id": "kyn_ec3b5717690d",
+      "to_node_id": "kyn_8d85bee4e602",
+      "distance_m": 26.82,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/49602510",
+      "segment": 3,
+      "weight_seconds_estimate": 26.82,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1306677,
+            19.2349084
+          ],
+          [
+            73.1304295,
+            19.2348213
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/49602510:3:rev",
+      "from_node_id": "kyn_8d85bee4e602",
+      "to_node_id": "kyn_ec3b5717690d",
+      "distance_m": 26.82,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/49602510",
+      "segment": 3,
+      "weight_seconds_estimate": 26.82,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1304295,
+            19.2348213
+          ],
+          [
+            73.1306677,
+            19.2349084
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/49602510:4:fwd",
+      "from_node_id": "kyn_8d85bee4e602",
+      "to_node_id": "kyn_283e3fd8b053",
+      "distance_m": 286.96,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/49602510",
+      "segment": 4,
+      "weight_seconds_estimate": 286.96,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1304295,
+            19.2348213
+          ],
+          [
+            73.1313808,
+            19.232402
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/49602510:4:rev",
+      "from_node_id": "kyn_283e3fd8b053",
+      "to_node_id": "kyn_8d85bee4e602",
+      "distance_m": 286.96,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/49602510",
+      "segment": 4,
+      "weight_seconds_estimate": 286.96,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1313808,
+            19.232402
+          ],
+          [
+            73.1304295,
+            19.2348213
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873970:0:fwd",
+      "from_node_id": "kyn_b0840b660a01",
+      "to_node_id": "kyn_32826d6870a6",
+      "distance_m": 11.77,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873970",
+      "segment": 0,
+      "weight_seconds_estimate": 11.77,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1307683,
+            19.2361546
+          ],
+          [
+            73.1308114,
+            19.2360569
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873970:0:rev",
+      "from_node_id": "kyn_32826d6870a6",
+      "to_node_id": "kyn_b0840b660a01",
+      "distance_m": 11.77,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873970",
+      "segment": 0,
+      "weight_seconds_estimate": 11.77,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1308114,
+            19.2360569
+          ],
+          [
+            73.1307683,
+            19.2361546
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873970:1:fwd",
+      "from_node_id": "kyn_32826d6870a6",
+      "to_node_id": "kyn_03f02000cbc3",
+      "distance_m": 62.15,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873970",
+      "segment": 1,
+      "weight_seconds_estimate": 62.15,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1308114,
+            19.2360569
+          ],
+          [
+            73.131008,
+            19.2355297
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873970:1:rev",
+      "from_node_id": "kyn_03f02000cbc3",
+      "to_node_id": "kyn_32826d6870a6",
+      "distance_m": 62.15,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873970",
+      "segment": 1,
+      "weight_seconds_estimate": 62.15,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.131008,
+            19.2355297
+          ],
+          [
+            73.1308114,
+            19.2360569
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873970:2:fwd",
+      "from_node_id": "kyn_03f02000cbc3",
+      "to_node_id": "kyn_877c11c3ea56",
+      "distance_m": 21.43,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873970",
+      "segment": 2,
+      "weight_seconds_estimate": 21.43,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.131008,
+            19.2355297
+          ],
+          [
+            73.1310758,
+            19.2353479
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873970:2:rev",
+      "from_node_id": "kyn_877c11c3ea56",
+      "to_node_id": "kyn_03f02000cbc3",
+      "distance_m": 21.43,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873970",
+      "segment": 2,
+      "weight_seconds_estimate": 21.43,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1310758,
+            19.2353479
+          ],
+          [
+            73.131008,
+            19.2355297
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873970:3:fwd",
+      "from_node_id": "kyn_877c11c3ea56",
+      "to_node_id": "kyn_d7afdc1ffc01",
+      "distance_m": 40.84,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873970",
+      "segment": 3,
+      "weight_seconds_estimate": 40.84,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1310758,
+            19.2353479
+          ],
+          [
+            73.131205,
+            19.2350015
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873970:3:rev",
+      "from_node_id": "kyn_d7afdc1ffc01",
+      "to_node_id": "kyn_877c11c3ea56",
+      "distance_m": 40.84,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873970",
+      "segment": 3,
+      "weight_seconds_estimate": 40.84,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.131205,
+            19.2350015
+          ],
+          [
+            73.1310758,
+            19.2353479
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873970:4:fwd",
+      "from_node_id": "kyn_d7afdc1ffc01",
+      "to_node_id": "kyn_a7e53e4376cf",
+      "distance_m": 12.06,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873970",
+      "segment": 4,
+      "weight_seconds_estimate": 12.06,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.131205,
+            19.2350015
+          ],
+          [
+            73.1312431,
+            19.2348992
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873970:4:rev",
+      "from_node_id": "kyn_a7e53e4376cf",
+      "to_node_id": "kyn_d7afdc1ffc01",
+      "distance_m": 12.06,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873970",
+      "segment": 4,
+      "weight_seconds_estimate": 12.06,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1312431,
+            19.2348992
+          ],
+          [
+            73.131205,
+            19.2350015
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873973:0:fwd",
+      "from_node_id": "kyn_2bc8f9b76f1e",
+      "to_node_id": "kyn_ef2094e22133",
+      "distance_m": 195.75,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873973",
+      "segment": 0,
+      "weight_seconds_estimate": 195.75,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1310585,
+            19.2361521
+          ],
+          [
+            73.1300978,
+            19.2376609
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873973:0:rev",
+      "from_node_id": "kyn_ef2094e22133",
+      "to_node_id": "kyn_2bc8f9b76f1e",
+      "distance_m": 195.75,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873973",
+      "segment": 0,
+      "weight_seconds_estimate": 195.75,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1300978,
+            19.2376609
+          ],
+          [
+            73.1310585,
+            19.2361521
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873973:1:fwd",
+      "from_node_id": "kyn_ef2094e22133",
+      "to_node_id": "kyn_96bcc4baad98",
+      "distance_m": 31.46,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873973",
+      "segment": 1,
+      "weight_seconds_estimate": 31.46,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1300978,
+            19.2376609
+          ],
+          [
+            73.1298664,
+            19.2378407
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873973:1:rev",
+      "from_node_id": "kyn_96bcc4baad98",
+      "to_node_id": "kyn_ef2094e22133",
+      "distance_m": 31.46,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873973",
+      "segment": 1,
+      "weight_seconds_estimate": 31.46,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1298664,
+            19.2378407
+          ],
+          [
+            73.1300978,
+            19.2376609
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873973:2:fwd",
+      "from_node_id": "kyn_96bcc4baad98",
+      "to_node_id": "kyn_830c191484d4",
+      "distance_m": 76.95,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873973",
+      "segment": 2,
+      "weight_seconds_estimate": 76.95,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1298664,
+            19.2378407
+          ],
+          [
+            73.1292366,
+            19.2381947
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873973:2:rev",
+      "from_node_id": "kyn_830c191484d4",
+      "to_node_id": "kyn_96bcc4baad98",
+      "distance_m": 76.95,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873973",
+      "segment": 2,
+      "weight_seconds_estimate": 76.95,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1292366,
+            19.2381947
+          ],
+          [
+            73.1298664,
+            19.2378407
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873984:0:fwd",
+      "from_node_id": "kyn_1fedc3c01b35",
+      "to_node_id": "kyn_e3a6240c3ef4",
+      "distance_m": 31.98,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873984",
+      "segment": 0,
+      "weight_seconds_estimate": 31.98,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1289642,
+            19.2357649
+          ],
+          [
+            73.12926,
+            19.2356962
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873984:0:rev",
+      "from_node_id": "kyn_e3a6240c3ef4",
+      "to_node_id": "kyn_1fedc3c01b35",
+      "distance_m": 31.98,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873984",
+      "segment": 0,
+      "weight_seconds_estimate": 31.98,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.12926,
+            19.2356962
+          ],
+          [
+            73.1289642,
+            19.2357649
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873984:1:fwd",
+      "from_node_id": "kyn_e3a6240c3ef4",
+      "to_node_id": "kyn_244909494e0b",
+      "distance_m": 27.24,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873984",
+      "segment": 1,
+      "weight_seconds_estimate": 27.24,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.12926,
+            19.2356962
+          ],
+          [
+            73.129512,
+            19.2356377
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873984:1:rev",
+      "from_node_id": "kyn_244909494e0b",
+      "to_node_id": "kyn_e3a6240c3ef4",
+      "distance_m": 27.24,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873984",
+      "segment": 1,
+      "weight_seconds_estimate": 27.24,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.129512,
+            19.2356377
+          ],
+          [
+            73.12926,
+            19.2356962
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873984:2:fwd",
+      "from_node_id": "kyn_244909494e0b",
+      "to_node_id": "kyn_a2214a048568",
+      "distance_m": 26.2,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873984",
+      "segment": 2,
+      "weight_seconds_estimate": 26.2,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.129512,
+            19.2356377
+          ],
+          [
+            73.1297609,
+            19.2356542
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873984:2:rev",
+      "from_node_id": "kyn_a2214a048568",
+      "to_node_id": "kyn_244909494e0b",
+      "distance_m": 26.2,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873984",
+      "segment": 2,
+      "weight_seconds_estimate": 26.2,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1297609,
+            19.2356542
+          ],
+          [
+            73.129512,
+            19.2356377
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873984:3:fwd",
+      "from_node_id": "kyn_a2214a048568",
+      "to_node_id": "kyn_2de5d8cde2af",
+      "distance_m": 62.44,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873984",
+      "segment": 3,
+      "weight_seconds_estimate": 62.44,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1297609,
+            19.2356542
+          ],
+          [
+            73.1303146,
+            19.2358592
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873984:3:rev",
+      "from_node_id": "kyn_2de5d8cde2af",
+      "to_node_id": "kyn_a2214a048568",
+      "distance_m": 62.44,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873984",
+      "segment": 3,
+      "weight_seconds_estimate": 62.44,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1303146,
+            19.2358592
+          ],
+          [
+            73.1297609,
+            19.2356542
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873984:4:fwd",
+      "from_node_id": "kyn_2de5d8cde2af",
+      "to_node_id": "kyn_723ac34eace0",
+      "distance_m": 56.6,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873984",
+      "segment": 4,
+      "weight_seconds_estimate": 56.6,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1303146,
+            19.2358592
+          ],
+          [
+            73.1308114,
+            19.2360569
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873984:4:rev",
+      "from_node_id": "kyn_723ac34eace0",
+      "to_node_id": "kyn_2de5d8cde2af",
+      "distance_m": 56.6,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873984",
+      "segment": 4,
+      "weight_seconds_estimate": 56.6,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1308114,
+            19.2360569
+          ],
+          [
+            73.1303146,
+            19.2358592
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873984:5:fwd",
+      "from_node_id": "kyn_723ac34eace0",
+      "to_node_id": "kyn_2bc8f9b76f1e",
+      "distance_m": 28.02,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873984",
+      "segment": 5,
+      "weight_seconds_estimate": 28.02,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1308114,
+            19.2360569
+          ],
+          [
+            73.1310585,
+            19.2361521
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873984:5:rev",
+      "from_node_id": "kyn_2bc8f9b76f1e",
+      "to_node_id": "kyn_723ac34eace0",
+      "distance_m": 28.02,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873984",
+      "segment": 5,
+      "weight_seconds_estimate": 28.02,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1310585,
+            19.2361521
+          ],
+          [
+            73.1308114,
+            19.2360569
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873984:6:fwd",
+      "from_node_id": "kyn_2bc8f9b76f1e",
+      "to_node_id": "kyn_0ae78b1882bc",
+      "distance_m": 124.06,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873984",
+      "segment": 6,
+      "weight_seconds_estimate": 124.06,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1310585,
+            19.2361521
+          ],
+          [
+            73.132182,
+            19.2364978
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/155873984:6:rev",
+      "from_node_id": "kyn_0ae78b1882bc",
+      "to_node_id": "kyn_2bc8f9b76f1e",
+      "distance_m": 124.06,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/155873984",
+      "segment": 6,
+      "weight_seconds_estimate": 124.06,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.132182,
+            19.2364978
+          ],
+          [
+            73.1310585,
+            19.2361521
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:0:fwd",
+      "from_node_id": "kyn_e8b94f1d2365",
+      "to_node_id": "kyn_ea016d75d2c3",
+      "distance_m": 58.76,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 0,
+      "weight_seconds_estimate": 58.76,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1341337,
+            19.2324708
+          ],
+          [
+            73.1339713,
+            19.2329765
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:0:rev",
+      "from_node_id": "kyn_ea016d75d2c3",
+      "to_node_id": "kyn_e8b94f1d2365",
+      "distance_m": 58.76,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 0,
+      "weight_seconds_estimate": 58.76,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1339713,
+            19.2329765
+          ],
+          [
+            73.1341337,
+            19.2324708
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:1:fwd",
+      "from_node_id": "kyn_ea016d75d2c3",
+      "to_node_id": "kyn_be282aa4ac9f",
+      "distance_m": 30.75,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 1,
+      "weight_seconds_estimate": 30.75,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1339713,
+            19.2329765
+          ],
+          [
+            73.1338451,
+            19.2332261
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:1:rev",
+      "from_node_id": "kyn_be282aa4ac9f",
+      "to_node_id": "kyn_ea016d75d2c3",
+      "distance_m": 30.75,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 1,
+      "weight_seconds_estimate": 30.75,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1338451,
+            19.2332261
+          ],
+          [
+            73.1339713,
+            19.2329765
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:2:fwd",
+      "from_node_id": "kyn_be282aa4ac9f",
+      "to_node_id": "kyn_ac90e28365d6",
+      "distance_m": 52.88,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 2,
+      "weight_seconds_estimate": 52.88,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1338451,
+            19.2332261
+          ],
+          [
+            73.133628,
+            19.2336552
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:2:rev",
+      "from_node_id": "kyn_ac90e28365d6",
+      "to_node_id": "kyn_be282aa4ac9f",
+      "distance_m": 52.88,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 2,
+      "weight_seconds_estimate": 52.88,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.133628,
+            19.2336552
+          ],
+          [
+            73.1338451,
+            19.2332261
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:3:fwd",
+      "from_node_id": "kyn_ac90e28365d6",
+      "to_node_id": "kyn_127efe06f82a",
+      "distance_m": 49.96,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 3,
+      "weight_seconds_estimate": 49.96,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.133628,
+            19.2336552
+          ],
+          [
+            73.1333464,
+            19.2340174
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:3:rev",
+      "from_node_id": "kyn_127efe06f82a",
+      "to_node_id": "kyn_ac90e28365d6",
+      "distance_m": 49.96,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 3,
+      "weight_seconds_estimate": 49.96,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1333464,
+            19.2340174
+          ],
+          [
+            73.133628,
+            19.2336552
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:4:fwd",
+      "from_node_id": "kyn_127efe06f82a",
+      "to_node_id": "kyn_31c49e3ba312",
+      "distance_m": 33.42,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 4,
+      "weight_seconds_estimate": 33.42,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1333464,
+            19.2340174
+          ],
+          [
+            73.1332203,
+            19.2342934
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:4:rev",
+      "from_node_id": "kyn_31c49e3ba312",
+      "to_node_id": "kyn_127efe06f82a",
+      "distance_m": 33.42,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 4,
+      "weight_seconds_estimate": 33.42,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1332203,
+            19.2342934
+          ],
+          [
+            73.1333464,
+            19.2340174
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:5:fwd",
+      "from_node_id": "kyn_31c49e3ba312",
+      "to_node_id": "kyn_7cbf70455a10",
+      "distance_m": 67.57,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 5,
+      "weight_seconds_estimate": 67.57,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1332203,
+            19.2342934
+          ],
+          [
+            73.133046,
+            19.2348784
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:5:rev",
+      "from_node_id": "kyn_7cbf70455a10",
+      "to_node_id": "kyn_31c49e3ba312",
+      "distance_m": 67.57,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 5,
+      "weight_seconds_estimate": 67.57,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.133046,
+            19.2348784
+          ],
+          [
+            73.1332203,
+            19.2342934
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:6:fwd",
+      "from_node_id": "kyn_7cbf70455a10",
+      "to_node_id": "kyn_afca793f7b07",
+      "distance_m": 22.11,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 6,
+      "weight_seconds_estimate": 22.11,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.133046,
+            19.2348784
+          ],
+          [
+            73.1329232,
+            19.2350399
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:6:rev",
+      "from_node_id": "kyn_afca793f7b07",
+      "to_node_id": "kyn_7cbf70455a10",
+      "distance_m": 22.11,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 6,
+      "weight_seconds_estimate": 22.11,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1329232,
+            19.2350399
+          ],
+          [
+            73.133046,
+            19.2348784
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:7:fwd",
+      "from_node_id": "kyn_afca793f7b07",
+      "to_node_id": "kyn_23e4daf98956",
+      "distance_m": 27.87,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 7,
+      "weight_seconds_estimate": 27.87,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1329232,
+            19.2350399
+          ],
+          [
+            73.1327355,
+            19.2352172
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:7:rev",
+      "from_node_id": "kyn_23e4daf98956",
+      "to_node_id": "kyn_afca793f7b07",
+      "distance_m": 27.87,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 7,
+      "weight_seconds_estimate": 27.87,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1327355,
+            19.2352172
+          ],
+          [
+            73.1329232,
+            19.2350399
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:8:fwd",
+      "from_node_id": "kyn_23e4daf98956",
+      "to_node_id": "kyn_a44d51427a52",
+      "distance_m": 18.52,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 8,
+      "weight_seconds_estimate": 18.52,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1327355,
+            19.2352172
+          ],
+          [
+            73.132682,
+            19.2353759
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:8:rev",
+      "from_node_id": "kyn_a44d51427a52",
+      "to_node_id": "kyn_23e4daf98956",
+      "distance_m": 18.52,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 8,
+      "weight_seconds_estimate": 18.52,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.132682,
+            19.2353759
+          ],
+          [
+            73.1327355,
+            19.2352172
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:9:fwd",
+      "from_node_id": "kyn_a44d51427a52",
+      "to_node_id": "kyn_b5aa69358c75",
+      "distance_m": 5.88,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 9,
+      "weight_seconds_estimate": 5.88,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.132682,
+            19.2353759
+          ],
+          [
+            73.132665,
+            19.2354263
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:9:rev",
+      "from_node_id": "kyn_b5aa69358c75",
+      "to_node_id": "kyn_a44d51427a52",
+      "distance_m": 5.88,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 9,
+      "weight_seconds_estimate": 5.88,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.132665,
+            19.2354263
+          ],
+          [
+            73.132682,
+            19.2353759
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:10:fwd",
+      "from_node_id": "kyn_b5aa69358c75",
+      "to_node_id": "kyn_f6e9fbead0cb",
+      "distance_m": 12.14,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 10,
+      "weight_seconds_estimate": 12.14,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.132665,
+            19.2354263
+          ],
+          [
+            73.1326299,
+            19.2355303
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:10:rev",
+      "from_node_id": "kyn_f6e9fbead0cb",
+      "to_node_id": "kyn_b5aa69358c75",
+      "distance_m": 12.14,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 10,
+      "weight_seconds_estimate": 12.14,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1326299,
+            19.2355303
+          ],
+          [
+            73.132665,
+            19.2354263
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:11:fwd",
+      "from_node_id": "kyn_f6e9fbead0cb",
+      "to_node_id": "kyn_a1ff5587e701",
+      "distance_m": 15.61,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 11,
+      "weight_seconds_estimate": 15.61,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1326299,
+            19.2355303
+          ],
+          [
+            73.1325817,
+            19.2356631
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:11:rev",
+      "from_node_id": "kyn_a1ff5587e701",
+      "to_node_id": "kyn_f6e9fbead0cb",
+      "distance_m": 15.61,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 11,
+      "weight_seconds_estimate": 15.61,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1325817,
+            19.2356631
+          ],
+          [
+            73.1326299,
+            19.2355303
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:12:fwd",
+      "from_node_id": "kyn_a1ff5587e701",
+      "to_node_id": "kyn_4dea09e78513",
+      "distance_m": 24.01,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 12,
+      "weight_seconds_estimate": 24.01,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1325817,
+            19.2356631
+          ],
+          [
+            73.1325075,
+            19.2358673
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:12:rev",
+      "from_node_id": "kyn_4dea09e78513",
+      "to_node_id": "kyn_a1ff5587e701",
+      "distance_m": 24.01,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 12,
+      "weight_seconds_estimate": 24.01,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1325075,
+            19.2358673
+          ],
+          [
+            73.1325817,
+            19.2356631
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:13:fwd",
+      "from_node_id": "kyn_4dea09e78513",
+      "to_node_id": "kyn_2c58fc53e853",
+      "distance_m": 21.3,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 13,
+      "weight_seconds_estimate": 21.3,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1325075,
+            19.2358673
+          ],
+          [
+            73.1324417,
+            19.2360485
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:13:rev",
+      "from_node_id": "kyn_2c58fc53e853",
+      "to_node_id": "kyn_4dea09e78513",
+      "distance_m": 21.3,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 13,
+      "weight_seconds_estimate": 21.3,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1324417,
+            19.2360485
+          ],
+          [
+            73.1325075,
+            19.2358673
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:14:fwd",
+      "from_node_id": "kyn_2c58fc53e853",
+      "to_node_id": "kyn_9ca3c6451db0",
+      "distance_m": 24.88,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 14,
+      "weight_seconds_estimate": 24.88,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1324417,
+            19.2360485
+          ],
+          [
+            73.1323648,
+            19.2362601
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:14:rev",
+      "from_node_id": "kyn_9ca3c6451db0",
+      "to_node_id": "kyn_2c58fc53e853",
+      "distance_m": 24.88,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 14,
+      "weight_seconds_estimate": 24.88,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1323648,
+            19.2362601
+          ],
+          [
+            73.1324417,
+            19.2360485
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:15:fwd",
+      "from_node_id": "kyn_9ca3c6451db0",
+      "to_node_id": "kyn_e0cfaf31f1c5",
+      "distance_m": 11.6,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 15,
+      "weight_seconds_estimate": 11.6,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1323648,
+            19.2362601
+          ],
+          [
+            73.1322999,
+            19.2363445
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:15:rev",
+      "from_node_id": "kyn_e0cfaf31f1c5",
+      "to_node_id": "kyn_9ca3c6451db0",
+      "distance_m": 11.6,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 15,
+      "weight_seconds_estimate": 11.6,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1322999,
+            19.2363445
+          ],
+          [
+            73.1323648,
+            19.2362601
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:16:fwd",
+      "from_node_id": "kyn_e0cfaf31f1c5",
+      "to_node_id": "kyn_1085dd5f9b24",
+      "distance_m": 21.07,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 16,
+      "weight_seconds_estimate": 21.07,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1322999,
+            19.2363445
+          ],
+          [
+            73.132182,
+            19.2364978
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:16:rev",
+      "from_node_id": "kyn_1085dd5f9b24",
+      "to_node_id": "kyn_e0cfaf31f1c5",
+      "distance_m": 21.07,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 16,
+      "weight_seconds_estimate": 21.07,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.132182,
+            19.2364978
+          ],
+          [
+            73.1322999,
+            19.2363445
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:17:fwd",
+      "from_node_id": "kyn_1085dd5f9b24",
+      "to_node_id": "kyn_2639d140d98c",
+      "distance_m": 3.46,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 17,
+      "weight_seconds_estimate": 3.46,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.132182,
+            19.2364978
+          ],
+          [
+            73.1321587,
+            19.2365198
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916918:17:rev",
+      "from_node_id": "kyn_2639d140d98c",
+      "to_node_id": "kyn_1085dd5f9b24",
+      "distance_m": 3.46,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916918",
+      "segment": 17,
+      "weight_seconds_estimate": 3.46,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1321587,
+            19.2365198
+          ],
+          [
+            73.132182,
+            19.2364978
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916922:0:fwd",
+      "from_node_id": "kyn_447a5d3c8562",
+      "to_node_id": "kyn_86fea88b475d",
+      "distance_m": 61.95,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916922",
+      "segment": 0,
+      "weight_seconds_estimate": 61.95,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1315856,
+            19.2318795
+          ],
+          [
+            73.1313808,
+            19.232402
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916922:0:rev",
+      "from_node_id": "kyn_86fea88b475d",
+      "to_node_id": "kyn_447a5d3c8562",
+      "distance_m": 61.95,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916922",
+      "segment": 0,
+      "weight_seconds_estimate": 61.95,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1313808,
+            19.232402
+          ],
+          [
+            73.1315856,
+            19.2318795
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916926:0:fwd",
+      "from_node_id": "kyn_e8a85d277e5f",
+      "to_node_id": "kyn_64c72e66e440",
+      "distance_m": 8.4,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916926",
+      "segment": 0,
+      "weight_seconds_estimate": 8.4,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1329829,
+            19.2379924
+          ],
+          [
+            73.1330419,
+            19.2379414
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916926:0:rev",
+      "from_node_id": "kyn_64c72e66e440",
+      "to_node_id": "kyn_e8a85d277e5f",
+      "distance_m": 8.4,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916926",
+      "segment": 0,
+      "weight_seconds_estimate": 8.4,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1330419,
+            19.2379414
+          ],
+          [
+            73.1329829,
+            19.2379924
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916926:1:fwd",
+      "from_node_id": "kyn_64c72e66e440",
+      "to_node_id": "kyn_1ed49d5363f5",
+      "distance_m": 21.31,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916926",
+      "segment": 1,
+      "weight_seconds_estimate": 21.31,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1330419,
+            19.2379414
+          ],
+          [
+            73.1328944,
+            19.2378098
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916926:1:rev",
+      "from_node_id": "kyn_1ed49d5363f5",
+      "to_node_id": "kyn_64c72e66e440",
+      "distance_m": 21.31,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916926",
+      "segment": 1,
+      "weight_seconds_estimate": 21.31,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1328944,
+            19.2378098
+          ],
+          [
+            73.1330419,
+            19.2379414
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916927:0:fwd",
+      "from_node_id": "kyn_dd42c73172d5",
+      "to_node_id": "kyn_27fe71614dd6",
+      "distance_m": 58.17,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916927",
+      "segment": 0,
+      "weight_seconds_estimate": 58.17,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.131999,
+            19.2366706
+          ],
+          [
+            73.1322855,
+            19.2371184
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916927:0:rev",
+      "from_node_id": "kyn_27fe71614dd6",
+      "to_node_id": "kyn_dd42c73172d5",
+      "distance_m": 58.17,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916927",
+      "segment": 0,
+      "weight_seconds_estimate": 58.17,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1322855,
+            19.2371184
+          ],
+          [
+            73.131999,
+            19.2366706
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916927:1:fwd",
+      "from_node_id": "kyn_27fe71614dd6",
+      "to_node_id": "kyn_c9e9a36c283f",
+      "distance_m": 99.99,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916927",
+      "segment": 1,
+      "weight_seconds_estimate": 99.99,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1322855,
+            19.2371184
+          ],
+          [
+            73.1328944,
+            19.2378098
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916927:1:rev",
+      "from_node_id": "kyn_c9e9a36c283f",
+      "to_node_id": "kyn_27fe71614dd6",
+      "distance_m": 99.99,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916927",
+      "segment": 1,
+      "weight_seconds_estimate": 99.99,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1328944,
+            19.2378098
+          ],
+          [
+            73.1322855,
+            19.2371184
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916929:0:fwd",
+      "from_node_id": "kyn_36fd6246dd01",
+      "to_node_id": "kyn_000f76791d89",
+      "distance_m": 10.87,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916929",
+      "segment": 0,
+      "weight_seconds_estimate": 10.87,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1286926,
+            19.235903
+          ],
+          [
+            73.1286954,
+            19.2358053
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916929:0:rev",
+      "from_node_id": "kyn_000f76791d89",
+      "to_node_id": "kyn_36fd6246dd01",
+      "distance_m": 10.87,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916929",
+      "segment": 0,
+      "weight_seconds_estimate": 10.87,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1286954,
+            19.2358053
+          ],
+          [
+            73.1286926,
+            19.235903
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916929:1:fwd",
+      "from_node_id": "kyn_000f76791d89",
+      "to_node_id": "kyn_60629fcd556b",
+      "distance_m": 28.58,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916929",
+      "segment": 1,
+      "weight_seconds_estimate": 28.58,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1286954,
+            19.2358053
+          ],
+          [
+            73.1289642,
+            19.2357649
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916929:1:rev",
+      "from_node_id": "kyn_60629fcd556b",
+      "to_node_id": "kyn_000f76791d89",
+      "distance_m": 28.58,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916929",
+      "segment": 1,
+      "weight_seconds_estimate": 28.58,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1289642,
+            19.2357649
+          ],
+          [
+            73.1286954,
+            19.2358053
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916930:0:fwd",
+      "from_node_id": "kyn_fc4e6610b356",
+      "to_node_id": "kyn_2d027f6fc397",
+      "distance_m": 4.65,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916930",
+      "segment": 0,
+      "weight_seconds_estimate": 4.65,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1293914,
+            19.2360457
+          ],
+          [
+            73.1293472,
+            19.2360484
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916930:0:rev",
+      "from_node_id": "kyn_2d027f6fc397",
+      "to_node_id": "kyn_fc4e6610b356",
+      "distance_m": 4.65,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916930",
+      "segment": 0,
+      "weight_seconds_estimate": 4.65,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1293472,
+            19.2360484
+          ],
+          [
+            73.1293914,
+            19.2360457
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916930:1:fwd",
+      "from_node_id": "kyn_2d027f6fc397",
+      "to_node_id": "kyn_796dedb30672",
+      "distance_m": 21.46,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916930",
+      "segment": 1,
+      "weight_seconds_estimate": 21.46,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1293472,
+            19.2360484
+          ],
+          [
+            73.1293311,
+            19.235856
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916930:1:rev",
+      "from_node_id": "kyn_796dedb30672",
+      "to_node_id": "kyn_2d027f6fc397",
+      "distance_m": 21.46,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916930",
+      "segment": 1,
+      "weight_seconds_estimate": 21.46,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1293311,
+            19.235856
+          ],
+          [
+            73.1293472,
+            19.2360484
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916931:0:fwd",
+      "from_node_id": "kyn_e3a6240c3ef4",
+      "to_node_id": "kyn_bf9d677d89c9",
+      "distance_m": 19.27,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916931",
+      "segment": 0,
+      "weight_seconds_estimate": 19.27,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.12926,
+            19.2356962
+          ],
+          [
+            73.1293311,
+            19.235856
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916931:0:rev",
+      "from_node_id": "kyn_bf9d677d89c9",
+      "to_node_id": "kyn_e3a6240c3ef4",
+      "distance_m": 19.27,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916931",
+      "segment": 0,
+      "weight_seconds_estimate": 19.27,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1293311,
+            19.235856
+          ],
+          [
+            73.12926,
+            19.2356962
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916932:0:fwd",
+      "from_node_id": "kyn_919d9cbfe23a",
+      "to_node_id": "kyn_f9736d25082e",
+      "distance_m": 5.52,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916932",
+      "segment": 0,
+      "weight_seconds_estimate": 5.52,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1305488,
+            19.2360738
+          ],
+          [
+            73.1305668,
+            19.2360272
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916932:0:rev",
+      "from_node_id": "kyn_f9736d25082e",
+      "to_node_id": "kyn_919d9cbfe23a",
+      "distance_m": 5.52,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916932",
+      "segment": 0,
+      "weight_seconds_estimate": 5.52,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1305668,
+            19.2360272
+          ],
+          [
+            73.1305488,
+            19.2360738
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916933:0:fwd",
+      "from_node_id": "kyn_ec5145c24a18",
+      "to_node_id": "kyn_919d9cbfe23a",
+      "distance_m": 24.73,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916933",
+      "segment": 0,
+      "weight_seconds_estimate": 24.73,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1307683,
+            19.2361546
+          ],
+          [
+            73.1305488,
+            19.2360738
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/458916933:0:rev",
+      "from_node_id": "kyn_919d9cbfe23a",
+      "to_node_id": "kyn_ec5145c24a18",
+      "distance_m": 24.73,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/458916933",
+      "segment": 0,
+      "weight_seconds_estimate": 24.73,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1305488,
+            19.2360738
+          ],
+          [
+            73.1307683,
+            19.2361546
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/787877588:0:fwd",
+      "from_node_id": "kyn_20c7ab283ed7",
+      "to_node_id": "kyn_b1e1641a2bc6",
+      "distance_m": 46.18,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/787877588",
+      "segment": 0,
+      "weight_seconds_estimate": 46.18,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1307963,
+            19.2424244
+          ],
+          [
+            73.1306782,
+            19.2420243
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/787877588:0:rev",
+      "from_node_id": "kyn_b1e1641a2bc6",
+      "to_node_id": "kyn_20c7ab283ed7",
+      "distance_m": 46.18,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/787877588",
+      "segment": 0,
+      "weight_seconds_estimate": 46.18,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1306782,
+            19.2420243
+          ],
+          [
+            73.1307963,
+            19.2424244
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/787877588:1:fwd",
+      "from_node_id": "kyn_b1e1641a2bc6",
+      "to_node_id": "kyn_f253274fa55c",
+      "distance_m": 43.18,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/787877588",
+      "segment": 1,
+      "weight_seconds_estimate": 43.18,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1306782,
+            19.2420243
+          ],
+          [
+            73.1305907,
+            19.2416449
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/787877588:1:rev",
+      "from_node_id": "kyn_f253274fa55c",
+      "to_node_id": "kyn_b1e1641a2bc6",
+      "distance_m": 43.18,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/787877588",
+      "segment": 1,
+      "weight_seconds_estimate": 43.18,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1305907,
+            19.2416449
+          ],
+          [
+            73.1306782,
+            19.2420243
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/788100697:0:fwd",
+      "from_node_id": "kyn_bb4e65d7ce0b",
+      "to_node_id": "kyn_b9a6c8af5fec",
+      "distance_m": 24.32,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/788100697",
+      "segment": 0,
+      "weight_seconds_estimate": 24.32,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1354137,
+            19.2315453
+          ],
+          [
+            73.1356376,
+            19.2314893
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/788100697:0:rev",
+      "from_node_id": "kyn_b9a6c8af5fec",
+      "to_node_id": "kyn_bb4e65d7ce0b",
+      "distance_m": 24.32,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/788100697",
+      "segment": 0,
+      "weight_seconds_estimate": 24.32,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1356376,
+            19.2314893
+          ],
+          [
+            73.1354137,
+            19.2315453
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/788100697:1:fwd",
+      "from_node_id": "kyn_b9a6c8af5fec",
+      "to_node_id": "kyn_9e335736857c",
+      "distance_m": 10.99,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/788100697",
+      "segment": 1,
+      "weight_seconds_estimate": 10.99,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1356376,
+            19.2314893
+          ],
+          [
+            73.1357422,
+            19.2314868
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/788100697:1:rev",
+      "from_node_id": "kyn_9e335736857c",
+      "to_node_id": "kyn_b9a6c8af5fec",
+      "distance_m": 10.99,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/788100697",
+      "segment": 1,
+      "weight_seconds_estimate": 10.99,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1357422,
+            19.2314868
+          ],
+          [
+            73.1356376,
+            19.2314893
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/788100697:2:fwd",
+      "from_node_id": "kyn_9e335736857c",
+      "to_node_id": "kyn_358d3d80a521",
+      "distance_m": 7.77,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/788100697",
+      "segment": 2,
+      "weight_seconds_estimate": 7.77,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1357422,
+            19.2314868
+          ],
+          [
+            73.1357959,
+            19.2315349
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/788100697:2:rev",
+      "from_node_id": "kyn_358d3d80a521",
+      "to_node_id": "kyn_9e335736857c",
+      "distance_m": 7.77,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/788100697",
+      "segment": 2,
+      "weight_seconds_estimate": 7.77,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1357959,
+            19.2315349
+          ],
+          [
+            73.1357422,
+            19.2314868
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/788100697:3:fwd",
+      "from_node_id": "kyn_358d3d80a521",
+      "to_node_id": "kyn_50ad1db092d0",
+      "distance_m": 26.62,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/788100697",
+      "segment": 3,
+      "weight_seconds_estimate": 26.62,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1357959,
+            19.2315349
+          ],
+          [
+            73.1358951,
+            19.2317552
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/788100697:3:rev",
+      "from_node_id": "kyn_50ad1db092d0",
+      "to_node_id": "kyn_358d3d80a521",
+      "distance_m": 26.62,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/788100697",
+      "segment": 3,
+      "weight_seconds_estimate": 26.62,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1358951,
+            19.2317552
+          ],
+          [
+            73.1357959,
+            19.2315349
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1081362796:0:fwd",
+      "from_node_id": "kyn_5c2bcf20b2b5",
+      "to_node_id": "kyn_ba9d25e8955a",
+      "distance_m": 18.39,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1081362796",
+      "segment": 0,
+      "weight_seconds_estimate": 18.39,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1351258,
+            19.233865
+          ],
+          [
+            73.135168,
+            19.2337045
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1081362796:0:rev",
+      "from_node_id": "kyn_ba9d25e8955a",
+      "to_node_id": "kyn_5c2bcf20b2b5",
+      "distance_m": 18.39,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1081362796",
+      "segment": 0,
+      "weight_seconds_estimate": 18.39,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.135168,
+            19.2337045
+          ],
+          [
+            73.1351258,
+            19.233865
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1081362797:0:fwd",
+      "from_node_id": "kyn_958d29ac9a8d",
+      "to_node_id": "kyn_19494170be49",
+      "distance_m": 24.27,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1081362797",
+      "segment": 0,
+      "weight_seconds_estimate": 24.27,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.135168,
+            19.2337045
+          ],
+          [
+            73.1352306,
+            19.2334944
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1081362797:0:rev",
+      "from_node_id": "kyn_19494170be49",
+      "to_node_id": "kyn_958d29ac9a8d",
+      "distance_m": 24.27,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1081362797",
+      "segment": 0,
+      "weight_seconds_estimate": 24.27,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1352306,
+            19.2334944
+          ],
+          [
+            73.135168,
+            19.2337045
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389411:0:fwd",
+      "from_node_id": "kyn_6ca558225ba7",
+      "to_node_id": "kyn_c79137cf77fb",
+      "distance_m": 77.65,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389411",
+      "segment": 0,
+      "weight_seconds_estimate": 77.65,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.132665,
+            19.2354263
+          ],
+          [
+            73.1319818,
+            19.2351589
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389411:0:rev",
+      "from_node_id": "kyn_c79137cf77fb",
+      "to_node_id": "kyn_6ca558225ba7",
+      "distance_m": 77.65,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389411",
+      "segment": 0,
+      "weight_seconds_estimate": 77.65,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1319818,
+            19.2351589
+          ],
+          [
+            73.132665,
+            19.2354263
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389411:1:fwd",
+      "from_node_id": "kyn_c79137cf77fb",
+      "to_node_id": "kyn_9301c117a994",
+      "distance_m": 34.58,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389411",
+      "segment": 1,
+      "weight_seconds_estimate": 34.58,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1319818,
+            19.2351589
+          ],
+          [
+            73.1316653,
+            19.2350728
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389411:1:rev",
+      "from_node_id": "kyn_9301c117a994",
+      "to_node_id": "kyn_c79137cf77fb",
+      "distance_m": 34.58,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389411",
+      "segment": 1,
+      "weight_seconds_estimate": 34.58,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1316653,
+            19.2350728
+          ],
+          [
+            73.1319818,
+            19.2351589
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389411:2:fwd",
+      "from_node_id": "kyn_9301c117a994",
+      "to_node_id": "kyn_6ef61ae53874",
+      "distance_m": 15.52,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389411",
+      "segment": 2,
+      "weight_seconds_estimate": 15.52,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1316653,
+            19.2350728
+          ],
+          [
+            73.1315231,
+            19.2351108
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389411:2:rev",
+      "from_node_id": "kyn_6ef61ae53874",
+      "to_node_id": "kyn_9301c117a994",
+      "distance_m": 15.52,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389411",
+      "segment": 2,
+      "weight_seconds_estimate": 15.52,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1315231,
+            19.2351108
+          ],
+          [
+            73.1316653,
+            19.2350728
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389411:3:fwd",
+      "from_node_id": "kyn_6ef61ae53874",
+      "to_node_id": "kyn_7858c1b3d523",
+      "distance_m": 35.54,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389411",
+      "segment": 3,
+      "weight_seconds_estimate": 35.54,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1315231,
+            19.2351108
+          ],
+          [
+            73.131205,
+            19.2350015
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389411:3:rev",
+      "from_node_id": "kyn_7858c1b3d523",
+      "to_node_id": "kyn_6ef61ae53874",
+      "distance_m": 35.54,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389411",
+      "segment": 3,
+      "weight_seconds_estimate": 35.54,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.131205,
+            19.2350015
+          ],
+          [
+            73.1315231,
+            19.2351108
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389412:0:fwd",
+      "from_node_id": "kyn_9bc2c7aa31f1",
+      "to_node_id": "kyn_e648a5dee9b4",
+      "distance_m": 77.68,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389412",
+      "segment": 0,
+      "weight_seconds_estimate": 77.68,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1333685,
+            19.2366607
+          ],
+          [
+            73.1326604,
+            19.2364581
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389412:0:rev",
+      "from_node_id": "kyn_e648a5dee9b4",
+      "to_node_id": "kyn_9bc2c7aa31f1",
+      "distance_m": 77.68,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389412",
+      "segment": 0,
+      "weight_seconds_estimate": 77.68,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1326604,
+            19.2364581
+          ],
+          [
+            73.1333685,
+            19.2366607
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389412:1:fwd",
+      "from_node_id": "kyn_e648a5dee9b4",
+      "to_node_id": "kyn_73b70c6e6837",
+      "distance_m": 39.9,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389412",
+      "segment": 1,
+      "weight_seconds_estimate": 39.9,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1326604,
+            19.2364581
+          ],
+          [
+            73.1322999,
+            19.2363445
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389412:1:rev",
+      "from_node_id": "kyn_73b70c6e6837",
+      "to_node_id": "kyn_e648a5dee9b4",
+      "distance_m": 39.9,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389412",
+      "segment": 1,
+      "weight_seconds_estimate": 39.9,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1322999,
+            19.2363445
+          ],
+          [
+            73.1326604,
+            19.2364581
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389413:0:fwd",
+      "from_node_id": "kyn_a44d51427a52",
+      "to_node_id": "kyn_14ec5209b073",
+      "distance_m": 37.14,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389413",
+      "segment": 0,
+      "weight_seconds_estimate": 37.14,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.132682,
+            19.2353759
+          ],
+          [
+            73.1329742,
+            19.2355641
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389413:0:rev",
+      "from_node_id": "kyn_14ec5209b073",
+      "to_node_id": "kyn_a44d51427a52",
+      "distance_m": 37.14,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389413",
+      "segment": 0,
+      "weight_seconds_estimate": 37.14,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1329742,
+            19.2355641
+          ],
+          [
+            73.132682,
+            19.2353759
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389413:1:fwd",
+      "from_node_id": "kyn_14ec5209b073",
+      "to_node_id": "kyn_bc7564206d24",
+      "distance_m": 27.47,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389413",
+      "segment": 1,
+      "weight_seconds_estimate": 27.47,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1329742,
+            19.2355641
+          ],
+          [
+            73.1328919,
+            19.2357986
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389413:1:rev",
+      "from_node_id": "kyn_bc7564206d24",
+      "to_node_id": "kyn_14ec5209b073",
+      "distance_m": 27.47,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389413",
+      "segment": 1,
+      "weight_seconds_estimate": 27.47,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1328919,
+            19.2357986
+          ],
+          [
+            73.1329742,
+            19.2355641
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389413:2:fwd",
+      "from_node_id": "kyn_bc7564206d24",
+      "to_node_id": "kyn_e114793c9706",
+      "distance_m": 23.08,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389413",
+      "segment": 2,
+      "weight_seconds_estimate": 23.08,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1328919,
+            19.2357986
+          ],
+          [
+            73.1328227,
+            19.2359956
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389413:2:rev",
+      "from_node_id": "kyn_e114793c9706",
+      "to_node_id": "kyn_bc7564206d24",
+      "distance_m": 23.08,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389413",
+      "segment": 2,
+      "weight_seconds_estimate": 23.08,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1328227,
+            19.2359956
+          ],
+          [
+            73.1328919,
+            19.2357986
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389413:3:fwd",
+      "from_node_id": "kyn_e114793c9706",
+      "to_node_id": "kyn_b31cc909c32d",
+      "distance_m": 20.02,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389413",
+      "segment": 3,
+      "weight_seconds_estimate": 20.02,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1328227,
+            19.2359956
+          ],
+          [
+            73.1327628,
+            19.2361665
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389413:3:rev",
+      "from_node_id": "kyn_b31cc909c32d",
+      "to_node_id": "kyn_e114793c9706",
+      "distance_m": 20.02,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389413",
+      "segment": 3,
+      "weight_seconds_estimate": 20.02,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1327628,
+            19.2361665
+          ],
+          [
+            73.1328227,
+            19.2359956
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389413:4:fwd",
+      "from_node_id": "kyn_b31cc909c32d",
+      "to_node_id": "kyn_86cc1be5de6e",
+      "distance_m": 34.16,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389413",
+      "segment": 4,
+      "weight_seconds_estimate": 34.16,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1327628,
+            19.2361665
+          ],
+          [
+            73.1326604,
+            19.2364581
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1120389413:4:rev",
+      "from_node_id": "kyn_86cc1be5de6e",
+      "to_node_id": "kyn_b31cc909c32d",
+      "distance_m": 34.16,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1120389413",
+      "segment": 4,
+      "weight_seconds_estimate": 34.16,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1326604,
+            19.2364581
+          ],
+          [
+            73.1327628,
+            19.2361665
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1327051135:0:fwd",
+      "from_node_id": "kyn_40a798d41e5c",
+      "to_node_id": "kyn_783c8ebb3c6c",
+      "distance_m": 32.47,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1327051135",
+      "segment": 0,
+      "weight_seconds_estimate": 32.47,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1338451,
+            19.2332261
+          ],
+          [
+            73.1341541,
+            19.2332386
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1327051135:0:rev",
+      "from_node_id": "kyn_783c8ebb3c6c",
+      "to_node_id": "kyn_40a798d41e5c",
+      "distance_m": 32.47,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1327051135",
+      "segment": 0,
+      "weight_seconds_estimate": 32.47,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1341541,
+            19.2332386
+          ],
+          [
+            73.1338451,
+            19.2332261
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1327051135:1:fwd",
+      "from_node_id": "kyn_783c8ebb3c6c",
+      "to_node_id": "kyn_3102f733c3fc",
+      "distance_m": 19.11,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1327051135",
+      "segment": 1,
+      "weight_seconds_estimate": 19.11,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1341541,
+            19.2332386
+          ],
+          [
+            73.1343182,
+            19.2331643
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1327051135:1:rev",
+      "from_node_id": "kyn_3102f733c3fc",
+      "to_node_id": "kyn_783c8ebb3c6c",
+      "distance_m": 19.11,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1327051135",
+      "segment": 1,
+      "weight_seconds_estimate": 19.11,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1343182,
+            19.2331643
+          ],
+          [
+            73.1341541,
+            19.2332386
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1327051135:2:fwd",
+      "from_node_id": "kyn_3102f733c3fc",
+      "to_node_id": "kyn_83e89194da57",
+      "distance_m": 97.91,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1327051135",
+      "segment": 2,
+      "weight_seconds_estimate": 97.91,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1343182,
+            19.2331643
+          ],
+          [
+            73.1352352,
+            19.2333246
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1327051135:2:rev",
+      "from_node_id": "kyn_83e89194da57",
+      "to_node_id": "kyn_3102f733c3fc",
+      "distance_m": 97.91,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1327051135",
+      "segment": 2,
+      "weight_seconds_estimate": 97.91,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1352352,
+            19.2333246
+          ],
+          [
+            73.1343182,
+            19.2331643
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1503397064:0:fwd",
+      "from_node_id": "kyn_6c0abd1f4750",
+      "to_node_id": "kyn_33b008491f42",
+      "distance_m": 17.28,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1503397064",
+      "segment": 0,
+      "weight_seconds_estimate": 17.28,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1327628,
+            19.2361665
+          ],
+          [
+            73.1329149,
+            19.2362258
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1503397064:0:rev",
+      "from_node_id": "kyn_33b008491f42",
+      "to_node_id": "kyn_6c0abd1f4750",
+      "distance_m": 17.28,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1503397064",
+      "segment": 0,
+      "weight_seconds_estimate": 17.28,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1329149,
+            19.2362258
+          ],
+          [
+            73.1327628,
+            19.2361665
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1503397065:0:fwd",
+      "from_node_id": "kyn_5c170860c4bf",
+      "to_node_id": "kyn_dbd366baa388",
+      "distance_m": 23.84,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1503397065",
+      "segment": 0,
+      "weight_seconds_estimate": 23.84,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1310758,
+            19.2353479
+          ],
+          [
+            73.1312927,
+            19.2354114
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1503397065:0:rev",
+      "from_node_id": "kyn_dbd366baa388",
+      "to_node_id": "kyn_5c170860c4bf",
+      "distance_m": 23.84,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1503397065",
+      "segment": 0,
+      "weight_seconds_estimate": 23.84,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1312927,
+            19.2354114
+          ],
+          [
+            73.1310758,
+            19.2353479
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1503397066:0:fwd",
+      "from_node_id": "kyn_5c170860c4bf",
+      "to_node_id": "kyn_528c02fcaa84",
+      "distance_m": 26.6,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1503397066",
+      "segment": 0,
+      "weight_seconds_estimate": 26.6,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1310758,
+            19.2353479
+          ],
+          [
+            73.1308421,
+            19.2352554
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1503397066:0:rev",
+      "from_node_id": "kyn_528c02fcaa84",
+      "to_node_id": "kyn_5c170860c4bf",
+      "distance_m": 26.6,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1503397066",
+      "segment": 0,
+      "weight_seconds_estimate": 26.6,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1308421,
+            19.2352554
+          ],
+          [
+            73.1310758,
+            19.2353479
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1503397067:0:fwd",
+      "from_node_id": "kyn_39ce5138eaed",
+      "to_node_id": "kyn_aa13fe62a3ec",
+      "distance_m": 20.94,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1503397067",
+      "segment": 0,
+      "weight_seconds_estimate": 20.94,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.131008,
+            19.2355297
+          ],
+          [
+            73.131194,
+            19.2355978
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1503397067:0:rev",
+      "from_node_id": "kyn_aa13fe62a3ec",
+      "to_node_id": "kyn_39ce5138eaed",
+      "distance_m": 20.94,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1503397067",
+      "segment": 0,
+      "weight_seconds_estimate": 20.94,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.131194,
+            19.2355978
+          ],
+          [
+            73.131008,
+            19.2355297
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1503397068:0:fwd",
+      "from_node_id": "kyn_39ce5138eaed",
+      "to_node_id": "kyn_95d8aac07edc",
+      "distance_m": 25.62,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1503397068",
+      "segment": 0,
+      "weight_seconds_estimate": 25.62,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.131008,
+            19.2355297
+          ],
+          [
+            73.1307799,
+            19.2354479
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1503397068:0:rev",
+      "from_node_id": "kyn_95d8aac07edc",
+      "to_node_id": "kyn_39ce5138eaed",
+      "distance_m": 25.62,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1503397068",
+      "segment": 0,
+      "weight_seconds_estimate": 25.62,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1307799,
+            19.2354479
+          ],
+          [
+            73.131008,
+            19.2355297
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1503397069:0:fwd",
+      "from_node_id": "kyn_2518c7e18bc7",
+      "to_node_id": "kyn_7d560676f448",
+      "distance_m": 36.04,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1503397069",
+      "segment": 0,
+      "weight_seconds_estimate": 36.04,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1325075,
+            19.2358673
+          ],
+          [
+            73.1328227,
+            19.2359956
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1503397069:0:rev",
+      "from_node_id": "kyn_7d560676f448",
+      "to_node_id": "kyn_2518c7e18bc7",
+      "distance_m": 36.04,
+      "kind": "WALK",
+      "verified": false,
+      "accessible": null,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1503397069",
+      "segment": 0,
+      "weight_seconds_estimate": 36.04,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1328227,
+            19.2359956
+          ],
+          [
+            73.1325075,
+            19.2358673
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1503397070:0:fwd",
+      "from_node_id": "kyn_0ffbed9bb640",
+      "to_node_id": "kyn_24c5c1a75a05",
+      "distance_m": 16.01,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1503397070",
+      "segment": 0,
+      "weight_seconds_estimate": 16.01,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1324417,
+            19.2360485
+          ],
+          [
+            73.1325823,
+            19.2361043
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1503397070:0:rev",
+      "from_node_id": "kyn_24c5c1a75a05",
+      "to_node_id": "kyn_0ffbed9bb640",
+      "distance_m": 16.01,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1503397070",
+      "segment": 0,
+      "weight_seconds_estimate": 16.01,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1325823,
+            19.2361043
+          ],
+          [
+            73.1324417,
+            19.2360485
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1503397071:0:fwd",
+      "from_node_id": "kyn_425753566d7f",
+      "to_node_id": "kyn_0824959ce6a5",
+      "distance_m": 35.88,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1503397071",
+      "segment": 0,
+      "weight_seconds_estimate": 35.88,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1325817,
+            19.2356631
+          ],
+          [
+            73.1328919,
+            19.2357986
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1503397071:0:rev",
+      "from_node_id": "kyn_0824959ce6a5",
+      "to_node_id": "kyn_425753566d7f",
+      "distance_m": 35.88,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1503397071",
+      "segment": 0,
+      "weight_seconds_estimate": 35.88,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1328919,
+            19.2357986
+          ],
+          [
+            73.1325817,
+            19.2356631
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1550112354:0:fwd",
+      "from_node_id": "kyn_49022dadfd5a",
+      "to_node_id": "kyn_f4484fdffa3b",
+      "distance_m": 29.92,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1550112354",
+      "segment": 0,
+      "weight_seconds_estimate": 29.92,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1306311,
+            19.2358196
+          ],
+          [
+            73.1303591,
+            19.2357393
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1550112354:0:rev",
+      "from_node_id": "kyn_f4484fdffa3b",
+      "to_node_id": "kyn_49022dadfd5a",
+      "distance_m": 29.92,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1550112354",
+      "segment": 0,
+      "weight_seconds_estimate": 29.92,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1303591,
+            19.2357393
+          ],
+          [
+            73.1306311,
+            19.2358196
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1550112355:0:fwd",
+      "from_node_id": "kyn_dfda2c44b423",
+      "to_node_id": "kyn_154be83fc475",
+      "distance_m": 29.37,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1550112355",
+      "segment": 0,
+      "weight_seconds_estimate": 29.37,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1303289,
+            19.2358208
+          ],
+          [
+            73.1305937,
+            19.235906
+          ]
+        ]
+      }
+    },
+    {
+      "edge_id": "way/1550112355:0:rev",
+      "from_node_id": "kyn_154be83fc475",
+      "to_node_id": "kyn_dfda2c44b423",
+      "distance_m": 29.37,
+      "kind": "STAIRS",
+      "verified": false,
+      "accessible": false,
+      "condition": "UNKNOWN",
+      "osm_feature_id": "way/1550112355",
+      "segment": 0,
+      "weight_seconds_estimate": 29.37,
+      "weight_basis": "PROVISIONAL_WALK_SPEED",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            73.1305937,
+            19.235906
+          ],
+          [
+            73.1303289,
+            19.2358208
+          ]
+        ]
+      }
+    }
+  ],
+  "station_feature_count": 1,
+  "limitations": [
+    "No physical verification was supplied.",
+    "No platform-to-path connectors are inferred.",
+    "Level/layer gaps remain unknown; geometries are not joined by proximity.",
+    "No walking time is operationally verified; Dijkstra excludes all candidate edges by default."
+  ]
+}

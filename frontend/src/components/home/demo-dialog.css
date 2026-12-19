@@ -1,0 +1,26 @@
+.demo-dialog { width: min(520px, calc(100% - 32px)); max-width: 520px; padding: 25px; border: 1px solid #e1e7de; border-radius: 20px; color: var(--ink); background: var(--surface); box-shadow: 0 28px 90px rgba(9,28,19,.28); }
+.demo-dialog::backdrop { background: rgba(12,31,23,.52); backdrop-filter: blur(5px); }
+.demo-dialog[open] { animation: dialog-enter .24s ease-out; }
+@keyframes dialog-enter { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.demo-dialog__header { display: flex; align-items: center; justify-content: space-between; }
+.demo-dialog__badge { display: inline-flex; align-items: center; gap: 7px; color: #64736a; font-size: 9px; font-weight: 800; letter-spacing: 1.1px; }
+.demo-dialog__badge span { width: 7px; height: 7px; border-radius: 50%; background: #c49c63; }
+.demo-dialog__close { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 10px; color: #64736a; background: #f0f2ec; cursor: pointer; }
+.demo-dialog h2 { margin: 18px 0 8px; font-size: 26px; line-height: 1.15; letter-spacing: -.8px; }
+.demo-dialog__intro { margin: 0; color: #6b776f; font-size: 13px; line-height: 1.6; }
+.demo-dialog__trip { margin: 23px 0 19px; padding: 17px 16px; border: 1px solid #e6e9e2; border-radius: 13px; background: #fff; }
+.demo-dialog__leg { min-height: 43px; display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 11px; }
+.demo-dialog__station-dot { width: 10px; height: 10px; border: 2px solid #176a58; border-radius: 50%; background: #fff; }
+.demo-dialog__station-dot--brass { border-color: #c49c63; background: #c49c63; }
+.demo-dialog__station-dot--outline { border-color: #93a497; }
+.demo-dialog__leg div { display: grid; gap: 3px; }
+.demo-dialog__leg strong { font-size: 12px; }
+.demo-dialog__leg span:not(.demo-dialog__station-dot) { color: #7d8981; font-size: 10px; }
+.demo-dialog__leg b { color: #4f5c54; font-size: 12px; }
+.demo-dialog__connector { height: 19px; margin: 0 0 0 4px; border-left: 1px dashed #bdcbbd; }
+.demo-dialog__assessment { display: flex; align-items: start; gap: 11px; padding: 13px; border: 1px solid #f0d9b6; border-radius: 11px; color: #9b5c1d; background: #fff8ea; }
+.demo-dialog__assessment p { display: grid; gap: 4px; margin: 0; }
+.demo-dialog__assessment strong { color: #76511e; font-size: 12px; }
+.demo-dialog__assessment p span { color: #776b59; font-size: 11px; line-height: 1.5; }
+.demo-dialog__meta { display: flex; align-items: center; gap: 7px; margin-top: 15px; color: #7a877e; font-size: 10px; }
+.demo-dialog__action { width: 100%; margin-top: 18px; }
