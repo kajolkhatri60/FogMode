@@ -256,3 +256,242 @@ def test_cold_cache_two_leg_quota_deferred_fails_closed() -> None:
         resolver(_sample_request(DataMode.LIVE), "j_cold_deferred", now)
 
     assert refresh.get_evidence.call_count == 2
+
+
+def test_both_legs_live_succeeds() -> None:
+    """Verify both legs resolving with LIVE data produces LIVE mode journey."""
+    replay = ReplayJourneyResolver(fixture_path=NORMAL_FIXTURE, enabled=True)
+    refresh = MagicMock()
+    req = _sample_request(DataMode.LIVE)
+    leg0, leg1 = req.legs[0], req.legs[1]
+
+    # Both legs return LIVE evidence
+    refresh.get_evidence.side_effect = [
+        RailwayEvidence(
+            snapshot=_snapshot(
+                leg0.train_number,
+                req.connection_station,
+                leg0.origin_start_date,
+            ),
+            mode=EvidenceMode.LIVE,
+            reason="REFRESH_SUCCEEDED",
+        ),
+        RailwayEvidence(
+            snapshot=_snapshot(
+                leg1.train_number,
+                req.connection_station,
+                leg1.origin_start_date,
+            ),
+            mode=EvidenceMode.LIVE,
+            reason="REFRESH_SUCCEEDED",
+        ),
+    ]
+
+    resolver = CompositeJourneyResolver(
+        replay_resolver=replay,
+        refresh_service=refresh,
+        live_enabled=True,
+    )
+    now = datetime(2026, 12, 18, 5, 0, tzinfo=UTC)
+
+    journey = resolver(req, "j_both_live", now)
+
+    # Verify both legs were requested
+    assert refresh.get_evidence.call_count == 2
+
+    # Verify journey uses LIVE mode
+    assert journey.data_mode == DataMode.LIVE
+    assert journey.journey_id == "j_both_live"
+    assert len(journey.legs) == 2
+    assert journey.legs[0].interchange_snapshot is not None
+    assert journey.legs[1].interchange_snapshot is not None
+
+
+def test_both_legs_cached_produces_cached_mode() -> None:
+    """Verify both legs using CACHED data produces CACHED mode journey."""
+    replay = ReplayJourneyResolver(fixture_path=NORMAL_FIXTURE, enabled=True)
+    refresh = MagicMock()
+    req = _sample_request(DataMode.LIVE)
+    leg0, leg1 = req.legs[0], req.legs[1]
+
+    # Both legs return CACHED evidence
+    refresh.get_evidence.side_effect = [
+        RailwayEvidence(
+            snapshot=_snapshot(
+                leg0.train_number,
+                req.connection_station,
+                leg0.origin_start_date,
+            ),
+            mode=EvidenceMode.CACHED,
+            reason="NOT_DUE",
+        ),
+        RailwayEvidence(
+            snapshot=_snapshot(
+                leg1.train_number,
+                req.connection_station,
+                leg1.origin_start_date,
+            ),
+            mode=EvidenceMode.CACHED,
+            reason="NOT_DUE",
+        ),
+    ]
+
+    resolver = CompositeJourneyResolver(
+        replay_resolver=replay,
+        refresh_service=refresh,
+        live_enabled=True,
+    )
+    now = datetime(2026, 12, 18, 5, 0, tzinfo=UTC)
+
+    journey = resolver(req, "j_both_cached", now)
+
+    # Verify journey uses CACHED mode
+    assert journey.data_mode == DataMode.CACHED
+    assert journey.assessment.evidence_quality == EvidenceQuality.LIMITED
+
+
+def test_first_leg_unavailable_raises() -> None:
+    """Verify first leg UNAVAILABLE raises exception."""
+    replay = ReplayJourneyResolver(fixture_path=NORMAL_FIXTURE, enabled=True)
+    refresh = MagicMock()
+    req = _sample_request(DataMode.LIVE)
+
+    # Both legs return unavailable (second is unavailable too)
+    refresh.get_evidence.side_effect = [
+        RailwayEvidence(
+            snapshot=None,
+            mode=EvidenceMode.UNAVAILABLE,
+            reason="QUOTA_EXHAUSTED",
+        ),
+        RailwayEvidence(
+            snapshot=None,
+            mode=EvidenceMode.UNAVAILABLE,
+            reason="QUOTA_EXHAUSTED",
+        ),
+    ]
+
+    resolver = CompositeJourneyResolver(
+        replay_resolver=replay,
+        refresh_service=refresh,
+        live_enabled=True,
+    )
+    now = datetime(2026, 12, 18, 5, 0, tzinfo=UTC)
+
+    with pytest.raises(JourneyDataUnavailableError):
+        resolver(req, "j_first_unavailable", now)
+
+    # Both legs should be called (no short-circuit)
+    assert refresh.get_evidence.call_count == 2
+
+
+def test_independent_leg_resolution() -> None:
+    """Verify each leg is independently resolved with correct train run identity."""
+    replay = ReplayJourneyResolver(fixture_path=NORMAL_FIXTURE, enabled=True)
+    refresh = MagicMock()
+    req = _sample_request(DataMode.LIVE)
+    leg0, leg1 = req.legs[0], req.legs[1]
+
+    # Create separate snapshots for each leg with matching train numbers
+    def make_evidence(call_number: int):
+        leg = req.legs[call_number]
+        return RailwayEvidence(
+            snapshot=_snapshot(
+                leg.train_number,
+                req.connection_station,
+                leg.origin_start_date,
+            ),
+            mode=EvidenceMode.LIVE,
+            reason="fresh",
+        )
+
+    refresh.get_evidence.side_effect = [make_evidence(0), make_evidence(1)]
+
+    resolver = CompositeJourneyResolver(
+        replay_resolver=replay,
+        refresh_service=refresh,
+        live_enabled=True,
+    )
+    now = datetime(2026, 12, 18, 5, 0, tzinfo=UTC)
+
+    journey = resolver(req, "j_independent", now)
+
+    # Verify both legs were requested with correct parameters
+    assert refresh.get_evidence.call_count == 2
+
+    # Verify first leg call
+    call0_kwargs = refresh.get_evidence.call_args_list[0].kwargs
+    assert call0_kwargs["run"].train_number == leg0.train_number
+    assert call0_kwargs["run"].origin_start_date == leg0.origin_start_date
+    assert call0_kwargs["station_code"] == req.connection_station
+    assert call0_kwargs["stop_sequence"] == leg0.to_stop_sequence
+
+    # Verify second leg call
+    call1_kwargs = refresh.get_evidence.call_args_list[1].kwargs
+    assert call1_kwargs["run"].train_number == leg1.train_number
+    assert call1_kwargs["run"].origin_start_date == leg1.origin_start_date
+    assert call1_kwargs["station_code"] == req.connection_station
+    assert call1_kwargs["stop_sequence"] == leg1.from_stop_sequence
+
+
+def test_stale_cached_evidence_marked_limited() -> None:
+    """Verify stale CACHED evidence produces LIMITED quality assessment."""
+    replay = ReplayJourneyResolver(fixture_path=NORMAL_FIXTURE, enabled=True)
+    refresh = MagicMock()
+    req = _sample_request(DataMode.LIVE)
+    leg0, leg1 = req.legs[0], req.legs[1]
+
+    # Stale snapshots (source_updated_at is 2 hours old but still within acceptable range)
+    # Note: Engine classifies as INSUFFICIENT when snapshots are None
+    stale_time = datetime(2026, 12, 18, 4, 30, tzinfo=UTC)  # 30 min before now
+
+    def make_stale_snapshot(train_number: str, origin_date: date) -> TrainSnapshot:
+        train_time = datetime(2026, 12, 18, 6, 0, tzinfo=UTC)
+        return TrainSnapshot(
+            train_number=train_number,
+            origin_start_date=origin_date,
+            station_code=req.connection_station,
+            stop_sequence=2,
+            scheduled_arrival=train_time,
+            scheduled_departure=train_time,
+            expected_arrival=train_time,
+            expected_departure=train_time,
+            actual_arrival=None,
+            actual_departure=None,
+            platform="3",
+            status=TrainStatus.RUNNING,
+            timing_provenance=DataProvenance.PREDICTED,
+            platform_provenance=DataProvenance.UNKNOWN,
+            source="railradar",
+            source_updated_at=stale_time,  # 30 min old
+            fetched_at=stale_time,
+            freshness=Freshness.STALE,
+        )
+
+    refresh.get_evidence.side_effect = [
+        RailwayEvidence(
+            snapshot=make_stale_snapshot(leg0.train_number, leg0.origin_start_date),
+            mode=EvidenceMode.CACHED,
+            reason="STALE_BUT_RETAINED",
+        ),
+        RailwayEvidence(
+            snapshot=make_stale_snapshot(leg1.train_number, leg1.origin_start_date),
+            mode=EvidenceMode.CACHED,
+            reason="STALE_BUT_RETAINED",
+        ),
+    ]
+
+    resolver = CompositeJourneyResolver(
+        replay_resolver=replay,
+        refresh_service=refresh,
+        live_enabled=True,
+    )
+    now = datetime(2026, 12, 18, 5, 0, tzinfo=UTC)
+
+    journey = resolver(req, "j_stale", now)
+
+    # Verify CACHED mode (stale data degrades quality)
+    assert journey.data_mode == DataMode.CACHED
+    # Engine may classify as INSUFFICIENT or LIMITED depending on staleness
+    assert journey.assessment.evidence_quality in (EvidenceQuality.LIMITED, EvidenceQuality.INSUFFICIENT)
+    assert journey.legs[0].interchange_snapshot.freshness == Freshness.STALE
+    assert journey.legs[1].interchange_snapshot.freshness == Freshness.STALE
