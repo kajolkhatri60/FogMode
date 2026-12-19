@@ -476,3 +476,60 @@ Build order: direct search → create/get journey → interval assessment → sc
 Contract changes require simultaneous updates to backend validation, frontend types and fixtures. Optional features must not block the core journey flow.
 
 > These endpoints and examples are design specifications, not claims of deployed functionality. Authentication, route coverage, availability integrations and calibrated risk require implementation and testing.
+
+## Implemented backend handoff — 19 December 2026
+
+This section takes precedence over earlier proposed features.
+
+### Implemented routes
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | /v1/trains/search | Timetable train discovery |
+| GET | /v1/journeys/search | Ranked two-leg connection candidates |
+| POST | /v1/journeys | Create tracked journey |
+| GET | /v1/journeys/{id} | Retrieve current dashboard |
+| PATCH | /v1/journeys/{id} | Update journey lifecycle |
+| GET | /v1/journeys/{id}/rescue | Plan B recommendations |
+| GET | /v1/replay/scenarios | Deterministic scenario catalog and steps |
+| GET | /v1/navigation/route | Simulated accessible station routing |
+
+### Verified replay queries
+
+- Train search: `from=KYN&to=BBB&date=2026-12-18&data_mode=REPLAY`
+- Connection search: `from=AAA&to=BBB&date=2026-12-17&data_mode=REPLAY`
+- Station navigation: `station=KYN&from_platform=2&to_platform=7&data_mode=REPLAY`
+- Accessible navigation: append `avoid_stairs=true`
+
+For the guided monitoring demo, use the supported request in
+`data/scenarios/journey_request.json`.
+
+Arbitrary timetable search candidates are previews and are not
+guaranteed to have corresponding replay monitoring fixtures.
+
+### Frontend requirements
+
+- Generate a secure random guest bearer token and persist it locally.
+- Use a unique Idempotency-Key for each journey creation.
+- Render backend risk assessments without independently recalculating risk.
+- Display times in IST and convert duration seconds into readable units.
+- Display unknown values explicitly; never replace null with zero.
+- Label replay, cached timetable, and live evidence distinctly.
+- Never display an uncalibrated missed-connection percentage.
+- Always display ticket availability and navigation verification caveats.
+- Pause dashboard polling when offline or when the tab is hidden.
+- Handle 401, 404, 409, 422, 429 and 503 responses gracefully.
+
+### Verified capabilities and limitations
+
+- AWS EventBridge, Lambda, DynamoDB and SNS monitoring has passed
+  an end-to-end cloud replay workflow.
+- Replay uses synthetic railway observations.
+- The real timetable index provides schedule candidates, not verified
+  operating dates or available tickets.
+- Live two-leg cloud monitoring remains unverified and disabled.
+- Station navigation is simulated, not physically validated.
+- Ticket booking, porter booking, journey switching and public
+  family-sharing endpoints are not implemented by this release.
+- Raw and derived third-party datasets are not distributed until
+  permissions and licensing are established.
