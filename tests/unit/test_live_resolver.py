@@ -127,9 +127,8 @@ def test_live_unavailable_evidence_raises() -> None:
 def test_live_with_cached_leg_downgrades_mode_and_sets_unknown_risk() -> None:
     """Verify CACHED evidence downgrades data_mode and produces LIMITED quality assessment.
 
-    With zero available time (inbound arrival = outbound departure) and no uncertainty
-    parameters, the connection is classified as CAUTION (missing uncertainty prevents
-    precise risk classification).
+    With zero available time and a positive minimum transfer estimate,
+    warn of high risk without inventing timing confidence bounds.
     """
     replay = ReplayJourneyResolver(fixture_path=NORMAL_FIXTURE, enabled=True)
     refresh = MagicMock()
@@ -164,7 +163,9 @@ def test_live_with_cached_leg_downgrades_mode_and_sets_unknown_risk() -> None:
 
     journey = resolver(req, "j_test_3", now)
     assert journey.data_mode == DataMode.CACHED
-    assert journey.assessment.risk_level == RiskLevel.CAUTION  # Zero available, no uncertainty
+    assert journey.assessment.risk_level == RiskLevel.HIGH_RISK
+    assert journey.assessment.buffer_range_seconds is None
+    assert journey.assessment.conservative_latest_arrival is None
     assert journey.assessment.miss_probability is None
     assert journey.assessment.method == AssessmentMethod.INTERVAL
     assert journey.assessment.evidence_quality == EvidenceQuality.LIMITED
@@ -414,6 +415,8 @@ def test_independent_leg_resolution() -> None:
     now = datetime(2026, 12, 18, 5, 0, tzinfo=UTC)
 
     journey = resolver(req, "j_independent", now)
+    assert journey.journey_id == "j_independent"
+    assert journey.data_mode == DataMode.LIVE
 
     # Verify both legs were requested with correct parameters
     assert refresh.get_evidence.call_count == 2

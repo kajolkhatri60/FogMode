@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from dataclasses import dataclass, replace
+from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 
-from backend.models.assessment import RiskAssessment, RiskLevel
+from backend.models.assessment import RiskAssessment, RiskLevel, RiskReason
 from backend.models.journey import DataMode
 from backend.models.passenger import (
     Luggage,
@@ -17,6 +17,10 @@ from backend.models.passenger import (
 from backend.models.railway import DataProvenance, TrainSnapshot, TrainStatus
 from backend.services.decision_bridge import build_risk_assessment
 from backend.services.railway_refresh import EvidenceMode, RailwayEvidence
+
+# Illustrative simulation inputs, not calibrated live prediction errors.
+REPLAY_TIMING_UNCERTAINTY_SECONDS = 60
+REPLAY_BASE_TIME = datetime(2026, 12, 18, 10, 0, tzinfo=UTC)
 
 
 class ReplayScenarioId(StrEnum):
@@ -49,6 +53,8 @@ def _snap(
     platform: str,
     updated_at: datetime,
     fetched_at: datetime,
+    scheduled_arrival: datetime | None = None,
+    scheduled_departure: datetime | None = None,
 ) -> TrainSnapshot:
     """Create a replay snapshot with PREDICTED timing (no actual values for future events)."""
     return TrainSnapshot(
@@ -57,8 +63,8 @@ def _snap(
         station_code=station,
         stop_sequence=seq,
         status=TrainStatus.RUNNING,
-        scheduled_arrival=arrival,
-        scheduled_departure=departure,
+        scheduled_arrival=scheduled_arrival or arrival,
+        scheduled_departure=scheduled_departure or departure,
         expected_arrival=arrival,
         expected_departure=departure,
         actual_arrival=None,  # Not yet occurred
@@ -90,7 +96,7 @@ def build_replay_steps(
         return [
             ReplayStep(
                 0,
-                "Initial normal buffer",
+                "Initial positive buffer",
                 0,
                 RailwayEvidence(
                     _snap(
@@ -133,8 +139,10 @@ def build_replay_steps(
                         origin_date=origin_in,
                         station=station,
                         seq=10,
-                        arrival=t1 + timedelta(minutes=45),
-                        departure=t1 + timedelta(minutes=47),
+                        arrival=t0 + timedelta(minutes=57),
+                        departure=t0 + timedelta(minutes=59),
+                        scheduled_arrival=t0 + timedelta(minutes=15),
+                        scheduled_departure=t0 + timedelta(minutes=17),
                         platform="2",
                         updated_at=t1,
                         fetched_at=t1,
@@ -148,8 +156,8 @@ def build_replay_steps(
                         origin_date=origin_out,
                         station=station,
                         seq=4,
-                        arrival=t1 + timedelta(minutes=50),
-                        departure=t1 + timedelta(minutes=55),
+                        arrival=t0 + timedelta(minutes=55),
+                        departure=t0 + timedelta(minutes=60),
                         platform="4",
                         updated_at=t1,
                         fetched_at=t1,
@@ -189,8 +197,8 @@ def build_replay_steps(
                         origin_date=origin_out,
                         station=station,
                         seq=4,
-                        arrival=t0 + timedelta(minutes=45),
-                        departure=t0 + timedelta(minutes=50),
+                        arrival=t0 + timedelta(minutes=25),
+                        departure=t0 + timedelta(minutes=30),
                         platform="3",
                         updated_at=t0,
                         fetched_at=t0,
@@ -209,9 +217,9 @@ def build_replay_steps(
                         origin_date=origin_in,
                         station=station,
                         seq=10,
-                        arrival=t1 + timedelta(minutes=15),
-                        departure=t1 + timedelta(minutes=17),
-                        platform="1",
+                        arrival=t0 + timedelta(minutes=20),
+                        departure=t0 + timedelta(minutes=22),
+                        platform="3",
                         updated_at=t1,
                         fetched_at=t1,
                     ),
@@ -224,8 +232,8 @@ def build_replay_steps(
                         origin_date=origin_out,
                         station=station,
                         seq=4,
-                        arrival=t1 + timedelta(minutes=24),
-                        departure=t1 + timedelta(minutes=29),
+                        arrival=t0 + timedelta(minutes=25),
+                        departure=t0 + timedelta(minutes=30),
                         platform="7",
                         updated_at=t1,
                         fetched_at=t1,
@@ -292,8 +300,8 @@ def build_replay_steps(
                         origin_date=origin_out,
                         station=station,
                         seq=4,
-                        arrival=t0 + timedelta(minutes=26),
-                        departure=t0 + timedelta(minutes=31),
+                        arrival=t0 + timedelta(minutes=22),
+                        departure=t0 + timedelta(minutes=24),
                         platform="4",
                         updated_at=t0,
                         fetched_at=t0,
@@ -312,8 +320,8 @@ def build_replay_steps(
                         origin_date=origin_in,
                         station=station,
                         seq=10,
-                        arrival=t1 + timedelta(minutes=12),
-                        departure=t1 + timedelta(minutes=14),
+                        arrival=t0 + timedelta(minutes=20),
+                        departure=t0 + timedelta(minutes=22),
                         platform="2",
                         updated_at=t1,
                         fetched_at=t1,
@@ -329,6 +337,8 @@ def build_replay_steps(
                         seq=4,
                         arrival=t1 + timedelta(minutes=65),
                         departure=t1 + timedelta(minutes=70),
+                        scheduled_arrival=t0 + timedelta(minutes=22),
+                        scheduled_departure=t0 + timedelta(minutes=24),
                         platform="4",
                         updated_at=t1,
                         fetched_at=t1,
@@ -398,25 +408,54 @@ def evaluate_replay_step(
         party_size=1,
         avoid_stairs=False,
     )
-    route_minutes = 18.0 if step.platform_changed else 10.0
+    route_minutes = 10.0
 
-    # Note: Uncertainty parameters omitted - REPLAY scenarios use deterministic
-    # fixture data without provider-validated uncertainty bounds
+    if scenario == ReplayScenarioId.PLATFORM_CHANGE:
+        route_minutes = 18.0 if step.platform_changed else 4.0
+
+    # Timing bounds are illustrative simulation inputs only.
     assessment = build_risk_assessment(
         now=now,
         data_mode=DataMode.REPLAY,
         passenger_profile=profile,
         evidences=(step.ev_in, step.ev_out),
         route_minutes=route_minutes,
+        arrival_uncertainty_seconds=REPLAY_TIMING_UNCERTAINTY_SECONDS,
+        departure_uncertainty_seconds=REPLAY_TIMING_UNCERTAINTY_SECONDS,
     )
-    return step, assessment
+
+    assessment.reasons.append(
+        RiskReason(
+            code="REPLAY_ASSUMPTIONS",
+            message=(
+                "Illustrative timing bounds and route durations "
+                "are used for this simulation, not a live prediction."
+            ),
+        )
+    )
+
+    if step.platform_changed:
+        assessment.reasons.append(
+            RiskReason(
+                code="PLATFORM_CHANGED",
+                message="The connecting platform changed in this simulation.",
+            )
+        )
+
+    return replace(
+        step,
+        plan_b_recommended=assessment.risk_level in (
+            RiskLevel.HIGH_RISK,
+            RiskLevel.LIKELY_INFEASIBLE,
+        ),
+    ), assessment
 
 
 def scenario_expected_risk_levels() -> dict[ReplayScenarioId, list[RiskLevel]]:
     return {
-        ReplayScenarioId.DELAY_ESCALATION: [RiskLevel.NORMAL, RiskLevel.HIGH_RISK],
-        ReplayScenarioId.PLATFORM_CHANGE: [RiskLevel.NORMAL, RiskLevel.HIGH_RISK],
+        ReplayScenarioId.DELAY_ESCALATION: [RiskLevel.CAUTION, RiskLevel.HIGH_RISK],
+        ReplayScenarioId.PLATFORM_CHANGE: [RiskLevel.CAUTION, RiskLevel.HIGH_RISK],
         ReplayScenarioId.STALE_UNCERTAINTY: [RiskLevel.UNKNOWN],
-        ReplayScenarioId.CONNECTING_RECOVERY: [RiskLevel.HIGH_RISK, RiskLevel.NORMAL],
+        ReplayScenarioId.CONNECTING_RECOVERY: [RiskLevel.HIGH_RISK, RiskLevel.CAUTION],
         ReplayScenarioId.INFEASIBLE_PLAN_B: [RiskLevel.LIKELY_INFEASIBLE],
     }

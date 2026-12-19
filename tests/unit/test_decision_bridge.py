@@ -77,6 +77,7 @@ def test_decision_bridge_normal_connection() -> None:
         data_mode=DataMode.LIVE,
         passenger_profile=_profile(),
         evidences=(ev_in, ev_out),
+        route_minutes=12.0,
         arrival_uncertainty_seconds=60,
         departure_uncertainty_seconds=60,
     )
@@ -231,7 +232,7 @@ def test_bridge_delegates_to_engine(mock_assess) -> None:
     assert call_kwargs["now"] == now
     assert call_kwargs["data_mode"] == DataMode.LIVE
     assert isinstance(call_kwargs["transfer"], TimeRange)
-    assert call_kwargs["transfer_basis"] == TransferBasis.GUIDED
+    assert call_kwargs["transfer_basis"] == TransferBasis.FALLBACK
     assert call_kwargs["transfer_estimate_seconds"] is not None
 
     # Verify adapter returns engine result unchanged
@@ -316,7 +317,7 @@ def test_bridge_live_matches_replay() -> None:
 
     # REPLAY produces LIMITED quality even with uncertainty
     assert replay_result.evidence_quality == EvidenceQuality.LIMITED
-    assert replay_result.risk_level in (RiskLevel.CAUTION, RiskLevel.NORMAL)
+    assert replay_result.risk_level == RiskLevel.CAUTION
 
 
 def test_bridge_missing_uncertainty_produces_caution_with_timing_uncertain() -> None:
@@ -344,19 +345,19 @@ def test_bridge_missing_uncertainty_produces_caution_with_timing_uncertain() -> 
     )
 
     # Missing uncertainty prevents NORMAL classification
-    assert assessment.risk_level in (RiskLevel.CAUTION, RiskLevel.NORMAL)
-
-    # Should have TIMING_UNCERTAIN reason if not NORMAL
-    if assessment.risk_level != RiskLevel.NORMAL:
-        reason_codes = [r.code for r in assessment.reasons]
-        assert "TIMING_UNCERTAIN" in reason_codes
+    assert assessment.risk_level == RiskLevel.CAUTION
+    assert assessment.buffer_range_seconds is None
+    assert assessment.conservative_latest_arrival is None
+    assert "TIMING_UNCERTAIN" in {
+        reason.code for reason in assessment.reasons
+    }
 
 
 def test_bridge_converts_transfer_basis() -> None:
     """Verify profile-derived basis reaches engine."""
     now = datetime(2026, 12, 18, 10, 0, tzinfo=UTC)
 
-    # Wheelchair profile should produce ASSISTED basis
+    # Wheelchair accessibility requires supporting route evidence.
     wheelchair_profile = PassengerProfile(
         mobility=Mobility.WHEELCHAIR,
         luggage=Luggage.NONE,
@@ -385,15 +386,30 @@ def test_bridge_converts_transfer_basis() -> None:
         departure_uncertainty_seconds=60,
     )
 
-    # Verify basis is preserved
-    assert assessment.transfer.basis == TransferBasis.ASSISTED
+    assert assessment.transfer.basis == TransferBasis.UNKNOWN
+    assert assessment.risk_level == RiskLevel.UNKNOWN
+    assert assessment.transfer.estimate_seconds is None
+
+    accessible = build_risk_assessment(
+        now=now,
+        data_mode=DataMode.LIVE,
+        passenger_profile=wheelchair_profile,
+        evidences=(ev_in, ev_out),
+        route_minutes=12.0,
+        route_accessible=True,
+        arrival_uncertainty_seconds=60,
+        departure_uncertainty_seconds=60,
+    )
+
+    assert accessible.transfer.basis == TransferBasis.GUIDED
+    assert accessible.transfer.estimate_seconds is not None
 
 
 def test_bridge_preserves_clamped_transfer_estimate() -> None:
     """Verify bridge's clamped estimate affects buffer calculations."""
     now = datetime(2026, 12, 18, 10, 0, tzinfo=UTC)
 
-    # Standard profile with FAMILIAR produces GUIDED basis
+    # Standard profile with FAMILIAR uses FALLBACK without a verified route
     # Base 12min * 1.0 + 1min luggage = 13min estimate
     # Spread = 13 * 0.25 = 3.25min
     # min = 13 - 3.25 = 9.75min = 585s
@@ -472,3 +488,42 @@ def test_bridge_converts_timerange_correctly() -> None:
     assert assessment.transfer.max_seconds is not None
     assert assessment.transfer.estimate_seconds is not None
     assert assessment.transfer.min_seconds <= assessment.transfer.estimate_seconds <= assessment.transfer.max_seconds
+
+
+def test_fallback_transfer_does_not_claim_verified_safety() -> None:
+    now = datetime(2026, 12, 18, 10, 0, tzinfo=UTC)
+
+    ev_in = RailwayEvidence(
+        _snap(
+            now + timedelta(minutes=10),
+            now + timedelta(minutes=12),
+        ),
+        EvidenceMode.LIVE,
+        "fresh",
+    )
+
+    ev_out = RailwayEvidence(
+        _snap(
+            now + timedelta(minutes=55),
+            now + timedelta(minutes=60),
+        ),
+        EvidenceMode.LIVE,
+        "fresh",
+    )
+
+    result = build_risk_assessment(
+        now=now,
+        data_mode=DataMode.LIVE,
+        passenger_profile=_profile(),
+        evidences=(ev_in, ev_out),
+        arrival_uncertainty_seconds=60,
+        departure_uncertainty_seconds=60,
+    )
+
+    assert result.transfer.basis == TransferBasis.FALLBACK
+    assert result.risk_level == RiskLevel.CAUTION
+    assert result.evidence_quality == EvidenceQuality.LIMITED
+
+    assert "TRANSFER_FALLBACK" in {
+        reason.code for reason in result.reasons
+    }

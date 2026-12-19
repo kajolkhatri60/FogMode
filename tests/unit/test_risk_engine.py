@@ -256,3 +256,93 @@ class SharedModelAndRiskTests(unittest.TestCase):
 
         self.assertEqual(result.risk_level, RiskLevel.UNKNOWN)
         self.assertEqual(result.reasons[0].code, "TRANSFER_UNKNOWN")
+
+
+    def test_predicted_shortfall_without_uncertainty(self):
+        inbound = snapshot(
+            "001",
+            arrival=NOW + timedelta(minutes=20),
+        )
+
+        outbound = snapshot(
+            "002",
+            departure=NOW + timedelta(minutes=22),
+        )
+
+        result = assess_snapshots(
+            inbound,
+            outbound,
+            transfer=TimeRange(5, 10),
+            now=NOW,
+        )
+
+        self.assertEqual(result.risk_level, RiskLevel.HIGH_RISK)
+        self.assertEqual(
+            result.evidence_quality,
+            EvidenceQuality.LIMITED,
+        )
+        self.assertEqual(result.buffer_seconds, -330)
+        self.assertEqual(
+            result.recommended_action,
+            "CHECK_PLAN_B",
+        )
+        self.assertIsNone(result.miss_probability)
+        self.assertIsNone(result.buffer_range_seconds)
+        self.assertIsNone(result.conservative_latest_arrival)
+
+        self.assertIn(
+            "PREDICTED_TRANSFER_SHORTFALL",
+            {reason.code for reason in result.reasons},
+        )
+
+    def test_missing_uncertainty_does_not_fabricate_bounds(self):
+        inbound = snapshot(
+            "001",
+            arrival=NOW + timedelta(minutes=20),
+        )
+
+        outbound = snapshot(
+            "002",
+            departure=NOW + timedelta(minutes=90),
+        )
+
+        result = assess_snapshots(
+            inbound,
+            outbound,
+            transfer=TimeRange(5, 10),
+            now=NOW,
+        )
+
+        self.assertEqual(result.risk_level, RiskLevel.CAUTION)
+        self.assertIsNone(result.buffer_range_seconds)
+        self.assertIsNone(result.conservative_latest_arrival)
+        self.assertIsNone(result.miss_probability)
+
+    def test_calibrated_buffer_range_and_deadline(self):
+        inbound = snapshot(
+            "001",
+            arrival=NOW + timedelta(minutes=20),
+        )
+
+        outbound = snapshot(
+            "002",
+            departure=NOW + timedelta(minutes=30),
+        )
+
+        result = assess_snapshots(
+            inbound,
+            outbound,
+            transfer=TimeRange(12, 14),
+            now=NOW,
+            arrival_uncertainty_seconds=30,
+            departure_uncertainty_seconds=30,
+        )
+
+        self.assertEqual(result.risk_level, RiskLevel.HIGH_RISK)
+        self.assertEqual(result.buffer_range_seconds.min, -300)
+        self.assertEqual(result.buffer_range_seconds.max, -60)
+
+        self.assertEqual(
+            result.conservative_latest_arrival,
+            NOW + timedelta(minutes=15, seconds=30),
+        )

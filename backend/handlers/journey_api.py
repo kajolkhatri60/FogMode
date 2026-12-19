@@ -227,18 +227,36 @@ def handle_request(
                 raise ApiError(400, "INVALID_REQUEST", "step must be an integer.") from error
             scenarios = [s.value for s in ReplayScenarioId]
             if not scenario_raw:
-                return _response(200, {"scenarios": scenarios})
+                return _response(
+                    200,
+                    {"scenarios": scenarios, "data_mode": "REPLAY"},
+                )
             try:
                 scenario_id = ReplayScenarioId(scenario_raw)
             except ValueError as error:
                 raise ApiError(400, "INVALID_REQUEST", "Unknown replay scenario.") from error
-            base_now = datetime.now(UTC)
+            base_now = REPLAY_BASE_TIME
             steps = build_replay_steps(scenario_id, base_now)
-            step, assessment = evaluate_replay_step(scenario_id, step_idx, base_now)
+
+            if not 0 <= step_idx < len(steps):
+                raise ApiError(
+                    400,
+                    "INVALID_REQUEST",
+                    "Unknown replay step.",
+                )
+
+            step, assessment = evaluate_replay_step(
+                scenario_id,
+                step_idx,
+                base_now,
+            )
             return _response(
                 200,
                 {
                     "scenario": scenario_id.value,
+                    "data_mode": "REPLAY",
+                    "base_time": base_now.isoformat(),
+                    "offset_minutes": step.offset_minutes,
                     "step_index": step.step_index,
                     "total_steps": len(steps),
                     "label": step.label,
@@ -426,6 +444,7 @@ from backend.railway.client import RailRadarClient
 from backend.repositories.quota import DynamoQuotaRepository, QuotaPolicy
 from backend.repositories.train_cache import DynamoTrainCacheRepository
 from backend.services.dynamic_replay import (
+    REPLAY_BASE_TIME,
     ReplayScenarioId,
     build_replay_steps,
     evaluate_replay_step,

@@ -23,7 +23,7 @@ from backend.models.passenger import (
     StationFamiliarity,
 )
 from backend.risk_engine.assessment import assess_snapshots
-from backend.services.railway_refresh import EvidenceMode, RailwayEvidence
+from backend.services.railway_refresh import RailwayEvidence
 
 
 def _profile_transfer_bounds(
@@ -62,12 +62,12 @@ def _profile_transfer_bounds(
     max_sec = max(min_sec, round((est_minutes + spread_minutes) * 60))
     est_sec = max(min_sec, min(max_sec, round(est_minutes * 60)))
 
-    if profile.mobility == Mobility.WHEELCHAIR or profile.avoid_stairs:
-        basis = TransferBasis.ASSISTED
-    elif profile.station_familiarity == StationFamiliarity.FAMILIAR:
-        basis = TransferBasis.GUIDED
-    else:
-        basis = TransferBasis.UNGUIDED
+    # Familiarity and mobility do not prove route or porter availability.
+    basis = (
+        TransferBasis.GUIDED
+        if route_minutes is not None
+        else TransferBasis.FALLBACK
+    )
 
     return min_sec, est_sec, max_sec, basis
 
@@ -79,6 +79,7 @@ def build_risk_assessment(
     passenger_profile: PassengerProfile,
     evidences: tuple[RailwayEvidence, RailwayEvidence],
     route_minutes: float | None = None,
+    route_accessible: bool | None = None,
     arrival_uncertainty_seconds: int | None = None,
     departure_uncertainty_seconds: int | None = None,
 ) -> RiskAssessment:
@@ -97,6 +98,12 @@ def build_risk_assessment(
         route_minutes=route_minutes,
     )
     transfer = TimeRange(low_minutes=min_sec / 60, high_minutes=max_sec / 60)
+
+    if passenger_profile.stairs_excluded and (
+        route_minutes is None or route_accessible is not True
+    ):
+        transfer = None
+        basis = TransferBasis.UNKNOWN
 
     # PRESERVE: Missing snapshot guard - engine requires non-None snapshots
     if snap_in is None or snap_out is None:
@@ -140,5 +147,5 @@ def build_risk_assessment(
         arrival_uncertainty_seconds=arrival_uncertainty_seconds,
         departure_uncertainty_seconds=departure_uncertainty_seconds,
         transfer_basis=basis,
-        transfer_estimate_seconds=est_sec,
+        transfer_estimate_seconds=est_sec if transfer is not None else None,
     )

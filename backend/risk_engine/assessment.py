@@ -293,14 +293,29 @@ def assess_snapshots(
     limited = (
         data_mode != DataMode.LIVE
         or is_timetable
+        or transfer_basis == TransferBasis.FALLBACK
         or any(q == EvidenceQuality.LIMITED for q in qualities)
         or not uncertainty_known
     )
+    if transfer_basis == TransferBasis.FALLBACK:
+        reasons.append(
+            RiskReason(
+                code="TRANSFER_FALLBACK",
+                message=(
+                    "Transfer duration is estimated without "
+                    "a verified station route."
+                ),
+            )
+        )
+
     if not uncertainty_known:
         reasons.append(
             RiskReason(
                 code="TIMING_UNCERTAIN",
-                message="Timing uncertainty is unavailable; no connection can be classified as normal/safe.",
+                message=(
+                    "Timing uncertainty is unavailable. The displayed "
+                    "buffer is a point estimate, not a confidence interval."
+                ),
             )
         )
     if buffer_min > 0 and uncertainty_known and not limited:
@@ -311,6 +326,22 @@ def assess_snapshots(
             else RecommendedAction.NONE,
         )
         quality = EvidenceQuality.SUFFICIENT
+    elif not uncertainty_known and available < transfer_min:
+        level, action, quality = (
+            RiskLevel.HIGH_RISK,
+            RecommendedAction.CHECK_PLAN_B,
+            EvidenceQuality.LIMITED,
+        )
+        reasons.append(
+            RiskReason(
+                code="PREDICTED_TRANSFER_SHORTFALL",
+                message=(
+                    "The predicted transfer window is shorter than "
+                    "the minimum estimated transfer duration. "
+                    "Train timings may still change."
+                ),
+            )
+        )
     elif buffer_max < 0 and uncertainty_known:
         level, action, quality = (
             RiskLevel.HIGH_RISK,
@@ -331,8 +362,16 @@ def assess_snapshots(
         )
         reasons.append(
             RiskReason(
-                code="SHORT_TRANSFER_BUFFER",
-                message="The plausible connection buffer is tight or crosses zero.",
+                code=(
+                    "SHORT_TRANSFER_BUFFER"
+                    if buffer_min <= 0
+                    else "EVIDENCE_LIMITED"
+                ),
+                message=(
+                    "The estimated transfer buffer is tight or uncertain."
+                    if buffer_min <= 0
+                    else "The predicted buffer is positive, but evidence is limited."
+                ),
             )
         )
     if is_timetable and level == RiskLevel.NORMAL:
@@ -366,10 +405,17 @@ def assess_snapshots(
             route_id=route_id,
         ),
         buffer_seconds=point_buffer,
-        buffer_range_seconds=BufferRange(min=buffer_min, max=buffer_max),
+        buffer_range_seconds=(
+            BufferRange(min=buffer_min, max=buffer_max)
+            if uncertainty_known
+            else None
+        ),
         latest_feasible_arrival=departure - timedelta(seconds=transfer_estimate),
-        conservative_latest_arrival=conservative_departure
-        - timedelta(seconds=transfer_max),
+        conservative_latest_arrival=(
+            conservative_departure - timedelta(seconds=transfer_max)
+            if uncertainty_known
+            else None
+        ),
         reasons=reasons,
         recommended_action=action,
     )
@@ -481,14 +527,8 @@ def _terminal_assessment(
         if transfer is not None:
             estimate = round((transfer.low_minutes + transfer.high_minutes) * 30)
             result.buffer_seconds = result.available_seconds - estimate
-            result.buffer_range_seconds = BufferRange(
-                min=result.available_seconds - round(transfer.high_minutes * 60),
-                max=result.available_seconds - round(transfer.low_minutes * 60),
-            )
-            result.latest_feasible_arrival = departure - timedelta(seconds=estimate)
-            result.conservative_latest_arrival = departure - timedelta(
-                seconds=round(transfer.high_minutes * 60)
-            )
+            # A terminal connection must not expose an actionable
+            # deadline or an uncalibrated timing interval.
     result.method = AssessmentMethod.INTERVAL
     result.risk_level = RiskLevel.LIKELY_INFEASIBLE
     result.evidence_quality = EvidenceQuality.LIMITED

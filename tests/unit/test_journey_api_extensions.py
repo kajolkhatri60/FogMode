@@ -58,3 +58,46 @@ def test_journey_rescue_endpoint_returns_unverified_caveat() -> None:
     assert body["journey_id"] == journey.journey_id
     assert body["ticket_availability_verified"] is False
     assert len(body["options"]) >= 2
+
+
+def test_replay_timeline_is_stable_and_explicitly_labelled() -> None:
+    service = MagicMock()
+
+    event = {
+        "rawPath": "/v1/replay/scenarios",
+        "requestContext": {
+            "http": {
+                "method": "GET",
+            },
+        },
+        "headers": AUTH_HEADERS,
+        "queryStringParameters": {
+            "scenario": "DELAY_ESCALATION",
+            "step": "0",
+        },
+    }
+
+    first_response = handle_request(event, service=service)
+    assert first_response["statusCode"] == 200
+    first = json.loads(first_response["body"])
+
+    event["queryStringParameters"]["step"] = "1"
+
+    second_response = handle_request(event, service=service)
+    assert second_response["statusCode"] == 200
+    second = json.loads(second_response["body"])
+
+    assert first["base_time"] == second["base_time"]
+    assert first["data_mode"] == second["data_mode"] == "REPLAY"
+    assert first["offset_minutes"] == 0
+    assert second["offset_minutes"] == 10
+
+    assert first["assessment"]["risk_level"] == "CAUTION"
+    assert second["assessment"]["risk_level"] == "HIGH_RISK"
+    assert second["plan_b_recommended"] is True
+
+    event["queryStringParameters"]["step"] = "2"
+
+    invalid_response = handle_request(event, service=service)
+
+    assert invalid_response["statusCode"] == 400

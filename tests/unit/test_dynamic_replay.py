@@ -1,52 +1,130 @@
 from datetime import UTC, datetime
 
-from backend.models.assessment import RiskLevel
+from backend.models.assessment import EvidenceQuality, RiskLevel
 from backend.services.dynamic_replay import (
     ReplayScenarioId,
     build_replay_steps,
     evaluate_replay_step,
+    scenario_expected_risk_levels,
 )
+
+BASE = datetime(2026, 12, 18, 11, 0, tzinfo=UTC)
 
 
 def test_all_five_dynamic_replay_scenarios() -> None:
-    base_now = datetime(2026, 12, 18, 11, 0, tzinfo=UTC)
+    expected = {
+        ReplayScenarioId.DELAY_ESCALATION: [
+            RiskLevel.CAUTION,
+            RiskLevel.HIGH_RISK,
+        ],
+        ReplayScenarioId.PLATFORM_CHANGE: [
+            RiskLevel.CAUTION,
+            RiskLevel.HIGH_RISK,
+        ],
+        ReplayScenarioId.STALE_UNCERTAINTY: [
+            RiskLevel.UNKNOWN,
+        ],
+        ReplayScenarioId.CONNECTING_RECOVERY: [
+            RiskLevel.HIGH_RISK,
+            RiskLevel.CAUTION,
+        ],
+        ReplayScenarioId.INFEASIBLE_PLAN_B: [
+            RiskLevel.LIKELY_INFEASIBLE,
+        ],
+    }
 
-    # 1. Delay escalation: CAUTION -> CAUTION (tighter buffer)
-    # Note: REPLAY mode produces LIMITED quality, so best case is CAUTION (not NORMAL)
-    # The delay reduces buffer but doesn't make it HIGH_RISK (buffer_max > 0)
-    steps = build_replay_steps(ReplayScenarioId.DELAY_ESCALATION, base_now)
-    _, a0 = evaluate_replay_step(ReplayScenarioId.DELAY_ESCALATION, 0, base_now)
-    _, a1 = evaluate_replay_step(ReplayScenarioId.DELAY_ESCALATION, 1, base_now)
-    assert len(steps) == 2
-    assert a0.risk_level == RiskLevel.CAUTION  # REPLAY mode prevents NORMAL
-    assert a1.risk_level == RiskLevel.CAUTION  # Buffer tightens but buffer_max > 0
-    assert a0.buffer_seconds > a1.buffer_seconds  # Verify buffer degradation
-    assert a0.miss_probability is None and a1.miss_probability is None
+    assert scenario_expected_risk_levels() == expected
 
-    # 2. Platform change increases transfer & escalates
-    # REPLAY mode produces CAUTION (not NORMAL) for sufficient buffers
-    # Platform change tightens buffer but buffer_max > 0 → still CAUTION
-    step_p0, p0 = evaluate_replay_step(ReplayScenarioId.PLATFORM_CHANGE, 0, base_now)
-    step_p1, p1 = evaluate_replay_step(ReplayScenarioId.PLATFORM_CHANGE, 1, base_now)
-    assert not step_p0.platform_changed and step_p1.platform_changed
-    assert p0.risk_level == RiskLevel.CAUTION  # REPLAY mode prevents NORMAL
-    assert p1.risk_level == RiskLevel.CAUTION  # Buffer tightens but buffer_max > 0
-    assert p0.buffer_seconds > p1.buffer_seconds  # Verify buffer degradation
+    for scenario, levels in expected.items():
+        assert len(build_replay_steps(scenario, BASE)) == len(levels)
 
-    # 3. Stale/missing evidence -> UNKNOWN
-    _, s0 = evaluate_replay_step(ReplayScenarioId.STALE_UNCERTAINTY, 0, base_now)
-    assert s0.risk_level == RiskLevel.UNKNOWN
+        for index, level in enumerate(levels):
+            step, assessment = evaluate_replay_step(
+                scenario,
+                index,
+                BASE,
+            )
 
-    # 4. Connecting delay recovery: CAUTION -> CAUTION (improved buffer)
-    # REPLAY mode produces CAUTION (not NORMAL) even after recovery
-    # Both steps have buffer crossing zero but buffer_max > 0
-    _, r0 = evaluate_replay_step(ReplayScenarioId.CONNECTING_RECOVERY, 0, base_now)
-    _, r1 = evaluate_replay_step(ReplayScenarioId.CONNECTING_RECOVERY, 1, base_now)
-    assert r0.risk_level == RiskLevel.CAUTION  # Tight buffer
-    assert r1.risk_level == RiskLevel.CAUTION  # REPLAY mode prevents NORMAL
-    assert r1.buffer_seconds > r0.buffer_seconds  # Verify buffer improvement
+            assert assessment.risk_level == level
+            assert assessment.miss_probability is None
+            assert assessment.evidence_quality != EvidenceQuality.SUFFICIENT
 
-    # 5. Infeasible Plan B
-    step_b, b0 = evaluate_replay_step(ReplayScenarioId.INFEASIBLE_PLAN_B, 0, base_now)
-    assert step_b.plan_b_recommended
-    assert b0.risk_level == RiskLevel.LIKELY_INFEASIBLE
+            assert "REPLAY_ASSUMPTIONS" in {
+                reason.code for reason in assessment.reasons
+            }
+
+            assert step.plan_b_recommended == (
+                level in (
+                    RiskLevel.HIGH_RISK,
+                    RiskLevel.LIKELY_INFEASIBLE,
+                )
+            )
+
+
+def test_delay_changes_prediction_not_timetable() -> None:
+    first, second = build_replay_steps(
+        ReplayScenarioId.DELAY_ESCALATION,
+        BASE,
+    )
+
+    a0 = first.ev_in.snapshot
+    a1 = second.ev_in.snapshot
+    d0 = first.ev_out.snapshot
+    d1 = second.ev_out.snapshot
+
+    assert a0.scheduled_arrival == a1.scheduled_arrival
+    assert a1.expected_arrival > a0.expected_arrival
+    assert d0.expected_departure == d1.expected_departure
+
+
+def test_platform_change_isolates_transfer_duration() -> None:
+    step0, before = evaluate_replay_step(
+        ReplayScenarioId.PLATFORM_CHANGE,
+        0,
+        BASE,
+    )
+
+    step1, after = evaluate_replay_step(
+        ReplayScenarioId.PLATFORM_CHANGE,
+        1,
+        BASE,
+    )
+
+    assert not step0.platform_changed
+    assert step1.platform_changed
+
+    assert step0.ev_out.snapshot.platform != step1.ev_out.snapshot.platform
+    assert before.available_seconds == after.available_seconds
+    assert after.transfer.estimate_seconds > before.transfer.estimate_seconds
+    assert after.buffer_seconds < before.buffer_seconds
+
+    assert "PLATFORM_CHANGED" in {
+        reason.code for reason in after.reasons
+    }
+
+
+def test_recovery_changes_departure_not_schedule() -> None:
+    first, second = build_replay_steps(
+        ReplayScenarioId.CONNECTING_RECOVERY,
+        BASE,
+    )
+
+    d0 = first.ev_out.snapshot
+    d1 = second.ev_out.snapshot
+
+    assert d0.scheduled_departure == d1.scheduled_departure
+    assert d1.expected_departure > d0.expected_departure
+
+    _, before = evaluate_replay_step(
+        ReplayScenarioId.CONNECTING_RECOVERY,
+        0,
+        BASE,
+    )
+
+    _, after = evaluate_replay_step(
+        ReplayScenarioId.CONNECTING_RECOVERY,
+        1,
+        BASE,
+    )
+
+    assert after.buffer_seconds > before.buffer_seconds
