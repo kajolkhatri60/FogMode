@@ -8,6 +8,8 @@ from typing import Literal
 
 from backend.models.assessment import RiskLevel
 from backend.models.dashboard import JourneyResponse
+from backend.models.journey import DataMode
+from backend.services.timetable_service import alternative_services
 
 
 @dataclass(frozen=True)
@@ -48,7 +50,7 @@ def build_rescue_plan(
     """Build conservative Plan B / rescue recommendations for a journey."""
     risk = journey.assessment.risk_level
     recommended = risk in {RiskLevel.HIGH_RISK, RiskLevel.LIKELY_INFEASIBLE}
-    inbound_leg, outbound_leg = journey.legs
+    _inbound_leg, outbound_leg = journey.legs
     station = journey.connection_station
     buffer_sec = journey.assessment.buffer_seconds
 
@@ -62,7 +64,7 @@ def build_rescue_plan(
         or str(profile.luggage).upper().endswith("HEAVY")
     )
     if needs_assistance:
-        feasible = buffer_sec is not None and buffer_sec >= 0
+        feasible = False
         options.append(
             RescueRecommendation(
                 option_id="rescue_assistance",
@@ -83,17 +85,12 @@ def build_rescue_plan(
         )
 
     # 2. Hold / verify latest safe decision window for outbound leg
-    outbound_buffer = (
-        int((outbound_leg.scheduled_departure - now).total_seconds())
-        if outbound_leg.scheduled_departure > now
-        else 0
-    )
     options.append(
         RescueRecommendation(
             option_id="rescue_verify_outbound",
             title=f"Verify live status of {outbound_leg.train_number}",
             kind="TRANSFER_ADJUSTMENT",
-            feasible=outbound_buffer > 300,
+            feasible=False,
             buffer_seconds=buffer_sec,
             departure_station=station,
             arrival_station=outbound_leg.to_station,
@@ -107,45 +104,93 @@ def build_rescue_plan(
         )
     )
 
-    # 3. Alternate trains (either caller-supplied or deterministic fallback)
-    supplied = alternate_trains or [
-        (
-            f"ALT-{outbound_leg.train_number}",
-            station,
-            outbound_leg.to_station,
-            outbound_leg.scheduled_departure + timedelta(hours=1),
-            outbound_leg.scheduled_arrival + timedelta(hours=1),
-            1800,
+    # Use the scenario clock for synthetic journeys.
+    evaluation_now = (
+        journey.assessment.evaluated_at if journey.data_mode == DataMode.REPLAY else now
+    )
+
+    arrival = journey.assessment.inbound_arrival
+    transfer = journey.assessment.transfer.max_seconds
+
+    ready = None
+
+    if arrival is not None and transfer is not None and risk != RiskLevel.UNKNOWN:
+        ready = max(
+            evaluation_now,
+            arrival + timedelta(seconds=transfer),
         )
-    ]
-    for idx, (train_no, orig, dest, dep_at, arr_at, alt_buffer_sec) in enumerate(supplied):
+
+    supplied = alternate_trains
+
+    if supplied is None:
+        supplied = [
+            (
+                leg.train_number,
+                leg.from_station,
+                leg.to_station,
+                leg.scheduled_departure,
+                leg.scheduled_arrival,
+                0,
+            )
+            for leg in alternative_services(
+                journey,
+                ready or evaluation_now,
+            )
+        ]
+
+    supplied = sorted(supplied, key=lambda item: item[3])
+
+    for idx, (train_no, orig, dest, dep_at, arr_at, _) in enumerate(supplied):
+        if (
+            orig != station
+            or dest != outbound_leg.to_station
+            or dep_at < evaluation_now
+            or arr_at <= dep_at
+        ):
+            continue
+
+        alt_buffer_sec = (
+            int((dep_at - ready).total_seconds()) if ready is not None else None
+        )
+
+        if alt_buffer_sec is not None and alt_buffer_sec < 0:
+            continue
+
+        replay = journey.data_mode == DataMode.REPLAY
+
         options.append(
             RescueRecommendation(
                 option_id=f"rescue_alt_{idx}",
-                title=f"Board next service {train_no} ({orig} -> {dest})",
+                title=(
+                    f"Demo service {train_no}"
+                    if replay
+                    else f"Scheduled alternative {train_no}"
+                ),
                 kind="ALTERNATE_TRAIN",
-                feasible=arr_at > inbound_leg.scheduled_arrival,
+                feasible=(
+                    replay and alt_buffer_sec is not None and alt_buffer_sec >= 0
+                ),
                 buffer_seconds=alt_buffer_sec,
                 departure_station=orig,
                 arrival_station=dest,
                 departure_at=dep_at,
                 arrival_at=arr_at,
-                summary=(
-                    f"Fallback connection via {train_no} departing {orig} "
-                    f"at {dep_at.isoformat()}."
-                ),
+                summary=(f"Alternative connection via {train_no}."),
                 caveat=(
-                    "Ticket availability, fare rules, and seat/berth validity "
-                    "are not verified by FogMode."
+                    "Synthetic demonstration service. "
+                    "Ticket availability is not verified."
+                    if replay
+                    else "Live operation, delay and ticket availability "
+                    "are not verified."
                 ),
             )
         )
 
     options.sort(
-        key=lambda o: (
-            not o.feasible,
-            -(o.buffer_seconds if o.buffer_seconds is not None else -10**9),
-            o.option_id,
+        key=lambda option: (
+            not option.feasible,
+            option.kind != "ALTERNATE_TRAIN",
+            option.departure_at or evaluation_now,
         )
     )
 

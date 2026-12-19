@@ -239,6 +239,30 @@ Resources:
             Method: GET
             PayloadFormatVersion: '2.0'
 
+        SearchTrains:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/trains/search
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+        SearchJourneys:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/journeys/search
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+        GetNavigationRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref JourneyHttpApi
+            Path: /v1/navigation/route
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
         GetJourneyRescue:
           Type: HttpApi
           Properties:

@@ -108,7 +108,7 @@ class TimetableIndex:
                     current_seconds = (
                         current.hour * 3600 + current.minute * 60 + current.second
                     )
-                    if prior_seconds - current_seconds > 12 * 3600:
+                    if prior_seconds - current_seconds >= 12 * 3600:
                         day += 1
                 offsets[(seq, key)] = day
                 previous = current

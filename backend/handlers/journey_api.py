@@ -1,3 +1,6 @@
+from backend.services.navigation_service import navigation_route
+from backend.services.timetable_service import search_timetable
+
 """API Gateway HTTP API handler for passenger journey operations."""
 
 import base64
@@ -194,26 +197,58 @@ def handle_request(
 
     request_context = event.get("requestContext") or {}
 
-    request_id = request_context.get(
-        "requestId"
-    ) or str(uuid4())
+    request_id = request_context.get("requestId") or str(uuid4())
 
-    method = (
-        request_context.get("http") or {}
-    ).get("method", "")
+    method = (request_context.get("http") or {}).get("method", "")
 
     path = event.get("rawPath", "")
 
     try:
+        train_search_route = path == "/v1/trains/search"
+        journey_search_route = path == "/v1/journeys/search"
+        navigation_search_route = path == "/v1/navigation/route"
+
         collection = path == "/v1/journeys"
         replay_route = path == "/v1/replay/scenarios"
         rescue_match = re.fullmatch(r"/v1/journeys/([A-Za-z0-9_-]{1,128})/rescue", path)
         match = re.fullmatch(r"/v1/journeys/([A-Za-z0-9_-]{1,128})", path)
-        if not collection and not replay_route and rescue_match is None and match is None:
+        if (
+            not collection
+            and not replay_route
+            and not train_search_route
+            and not journey_search_route
+            and not navigation_search_route
+            and rescue_match is None
+            and match is None
+        ):
             raise ApiError(404, "NOT_FOUND", "Endpoint not found.")
 
         headers = _headers(event)
         owner_token = _owner_token(headers)
+
+        if train_search_route or journey_search_route or navigation_search_route:
+            if method != "GET":
+                raise ApiError(405, "METHOD_NOT_ALLOWED", "Method not allowed.")
+
+            query = event.get("queryStringParameters") or {}
+
+            try:
+                if navigation_search_route:
+                    result = navigation_route(query)
+                else:
+                    result = search_timetable(
+                        query,
+                        connections=journey_search_route,
+                    )
+
+            except (ValueError, TypeError) as error:
+                raise ApiError(
+                    400,
+                    "INVALID_REQUEST",
+                    "Invalid search or navigation parameters.",
+                ) from error
+
+            return _response(200, result)
 
         if replay_route:
             if method != "GET":
@@ -224,7 +259,9 @@ def handle_request(
             try:
                 step_idx = int(step_raw)
             except (TypeError, ValueError) as error:
-                raise ApiError(400, "INVALID_REQUEST", "step must be an integer.") from error
+                raise ApiError(
+                    400, "INVALID_REQUEST", "step must be an integer."
+                ) from error
             scenarios = [s.value for s in ReplayScenarioId]
             if not scenario_raw:
                 return _response(
@@ -234,7 +271,9 @@ def handle_request(
             try:
                 scenario_id = ReplayScenarioId(scenario_raw)
             except ValueError as error:
-                raise ApiError(400, "INVALID_REQUEST", "Unknown replay scenario.") from error
+                raise ApiError(
+                    400, "INVALID_REQUEST", "Unknown replay scenario."
+                ) from error
             base_now = REPLAY_BASE_TIME
             steps = build_replay_steps(scenario_id, base_now)
 
@@ -295,9 +334,7 @@ def handle_request(
                 ) from error
 
             try:
-                request = CreateJourneyRequest.model_validate(
-                    _parse_body(event)
-                )
+                request = CreateJourneyRequest.model_validate(_parse_body(event))
             except ValidationError as error:
                 raise ApiError(
                     422,
@@ -332,9 +369,7 @@ def handle_request(
 
             if method == "PATCH":
                 try:
-                    request = EndJourneyRequest.model_validate(
-                        _parse_body(event)
-                    )
+                    request = EndJourneyRequest.model_validate(_parse_body(event))
                 except ValidationError as error:
                     raise ApiError(
                         400,
@@ -497,9 +532,7 @@ def _build_refresh_service(
     if not api_key:
         return None
 
-    cache_repo = DynamoTrainCacheRepository(
-        dynamodb_resource.Table(train_cache_table)
-    )
+    cache_repo = DynamoTrainCacheRepository(dynamodb_resource.Table(train_cache_table))
     period_start_raw = os.environ.get("RAILRADAR_QUOTA_PERIOD_START", "").strip()
     period_end_raw = os.environ.get("RAILRADAR_QUOTA_PERIOD_END", "").strip()
     if not period_start_raw or not period_end_raw:
@@ -508,9 +541,13 @@ def _build_refresh_service(
     try:
         period_start = datetime.fromisoformat(period_start_raw)
         period_end = datetime.fromisoformat(period_end_raw)
-        period_limit = int(os.environ.get("RAILRADAR_QUOTA_PERIOD_LIMIT", "500").strip())
+        period_limit = int(
+            os.environ.get("RAILRADAR_QUOTA_PERIOD_LIMIT", "500").strip()
+        )
         minute_limit = int(os.environ.get("RAILRADAR_QUOTA_MINUTE_LIMIT", "30").strip())
-        minimum_gap_ms = int(os.environ.get("RAILRADAR_QUOTA_MINIMUM_GAP_MS", "2100").strip())
+        minimum_gap_ms = int(
+            os.environ.get("RAILRADAR_QUOTA_MINIMUM_GAP_MS", "2100").strip()
+        )
         quota_policy = QuotaPolicy(
             period_start=period_start,
             period_end=period_end,
@@ -560,9 +597,7 @@ def _build_service() -> JourneyService:
         ),
     )
 
-    live_requested = (
-        os.environ.get("FOGMODE_LIVE_ENABLED", "false").lower() == "true"
-    )
+    live_requested = os.environ.get("FOGMODE_LIVE_ENABLED", "false").lower() == "true"
     refresh_service = (
         _build_refresh_service(dynamodb_resource, datetime.now(UTC))
         if live_requested
@@ -578,7 +613,6 @@ def _build_service() -> JourneyService:
         repository=repository,
         resolver=resolver,
     )
-
 
 
 def lambda_handler(
