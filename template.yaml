@@ -109,6 +109,7 @@ Resources:
       CorsConfiguration:
         AllowOrigins:
           - !Ref FrontendOrigin
+          - 'https://fogmode-onx1rb.amplify.app'
         AllowHeaders:
           - Authorization
           - Content-Type

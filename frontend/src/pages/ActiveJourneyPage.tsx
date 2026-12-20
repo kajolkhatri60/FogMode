@@ -680,6 +680,36 @@ function Dashboard({ id }: { id: string }) {
             Simulation time: {at(a.evaluated_at)}
           </div>
 
+          <div
+            role="status"
+            style={{
+              padding: '12px',
+              background: '#e5efe9',
+              borderRadius: '10px',
+              marginBottom: '12px',
+              fontWeight: 600,
+              color: '#155747',
+            }}
+          >
+            {j.update_history?.some(update =>
+              update.changes.some(change =>
+                change.startsWith(
+                  'Connecting train changed to train '
+                )
+              )
+            )
+              ? 'Completed: Plan B activated'
+              : j.version === 1
+                ? 'Stage 1 of 3 — Initial connection'
+                : monitor.now - Date.parse(
+                    j.update_history?.find(
+                      update => update.version > 1
+                    )?.recorded_at ?? j.updated_at
+                  ) < 5000
+                  ? 'Stage 2 of 3 — Delay reassessed'
+                  : 'Stage 3 of 3 — Review Plan B'}
+          </div>
+
           <ol className="aj-demo-steps">
 
             <li data-state="done">

@@ -133,6 +133,14 @@ class JourneyService:
         monitor_due = now_epoch + 60
         monitor_until = now_epoch + 7200
 
+        if request.data_mode == "REPLAY":
+            monitor_due = now_epoch + 5
+            journey = journey.model_copy(
+                update={
+                    "next_evaluation_at": datetime.fromtimestamp(monitor_due, tz=UTC)
+                }
+            )
+
         if request.data_mode == "TIMETABLE":
             if journey.next_evaluation_at is None:
                 raise ValueError("Timetable journey requires evaluation time.")
@@ -174,6 +182,8 @@ class JourneyService:
         self,
         journey_id: str,
         owner_token: str,
+        *,
+        advance_replay: bool = False,
     ) -> JourneyResponse:
         journey = self.repository.get_owned(
             journey_id,
@@ -183,6 +193,38 @@ class JourneyService:
 
         if journey is None:
             raise JourneyNotFoundError("Journey not found.")
+
+        if (
+            advance_replay
+            and journey.data_mode == "REPLAY"
+            and journey.status == JourneyStatus.ACTIVE
+            and journey.version == 1
+            and (self.clock() - journey.created_at).total_seconds() >= 5
+        ):
+            from backend.services.monitor_worker import JourneyMonitorWorker
+
+            lease = self.repository.claim_due(
+                journey_id,
+                int(self.clock().timestamp()),
+                lease_seconds=30,
+            )
+
+            if lease is not None:
+                worker = JourneyMonitorWorker(
+                    journey_repo=self.repository,
+                    resolver=self.resolver,
+                    clock=self.clock,
+                )
+                worker._process_lease(lease)
+
+                updated = self.repository.get_owned(
+                    journey_id,
+                    owner_token,
+                    int(self.clock().timestamp()),
+                )
+
+                if updated is not None:
+                    return updated
 
         return journey
 

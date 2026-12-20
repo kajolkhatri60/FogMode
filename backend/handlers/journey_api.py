@@ -733,10 +733,19 @@ def handle_request(
             journey_id = match.group(1)
 
             if method == "GET":
-                journey = service.get(
-                    journey_id,
-                    owner_token,
-                )
+                query = event.get("queryStringParameters") or {}
+
+                if query.get("advance_replay") == "true":
+                    journey = service.get(
+                        journey_id,
+                        owner_token,
+                        advance_replay=True,
+                    )
+                else:
+                    journey = service.get(
+                        journey_id,
+                        owner_token,
+                    )
 
                 return _response(
                     200,

@@ -55,6 +55,7 @@ export function useJourneyMonitor(
     let timer: number | undefined;
     let controller: AbortController | null = null;
     let failures = 0;
+    let fastReplay = false;
     let inFlight = false;
     let terminal = false;
 
@@ -68,7 +69,11 @@ export function useJourneyMonitor(
       if (!cancelled && !terminal && navigator.onLine) {
         timer = window.setTimeout(
           refresh,
-          Math.min(120_000, 30_000 * 2 ** failures),
+          Math.min(
+            120_000,
+            (fastReplay ? 1_000 : 30_000)
+              * 2 ** failures,
+          ),
         );
       }
     }
@@ -104,13 +109,17 @@ export function useJourneyMonitor(
       );
 
       try {
-        const journey = await getJourney(id, request.signal);
+        const journey = await getJourney(id, request.signal, true);
 
         if (cancelled) return;
 
         if (journey.journey_id !== id) {
           throw new Error('Unexpected journey.');
         }
+
+        fastReplay =
+          journey.data_mode === 'REPLAY'
+          && journey.version === 1;
 
         accept(journey);
 

@@ -150,9 +150,14 @@ export function createJourney(input: {
 export function getJourney(
   journeyId: string,
   signal?: AbortSignal,
+  advanceReplay = false,
 ): Promise<JourneyResponse> {
+  const query = advanceReplay
+    ? '?advance_replay=true'
+    : '';
+
   return apiRequest(
-    `/journeys/${encodeURIComponent(journeyId)}`,
+    `/journeys/${encodeURIComponent(journeyId)}${query}`,
     { signal, cache: 'no-store' },
   );
 }
