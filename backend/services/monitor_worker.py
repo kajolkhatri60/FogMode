@@ -26,6 +26,54 @@ from backend.services.railway_refresh import EvidenceMode, RailwayEvidence
 logger = logging.getLogger(__name__)
 
 
+def guided_replay_assessment(journey):
+    """Reuse the personalized replay route for monitoring decisions."""
+
+    from backend.models.assessment import RiskAssessment
+    from backend.services.navigation_service import navigation_route
+
+    if journey.data_mode != DataMode.REPLAY or journey.connection_station != "KYN":
+        return None
+
+    inbound = journey.legs[0].interchange_snapshot
+    outbound = journey.legs[1].interchange_snapshot
+
+    if inbound is None or outbound is None:
+        return None
+
+    if inbound.platform not in {"2", "4", "7"} or outbound.platform not in {
+        "2",
+        "4",
+        "7",
+    }:
+        return None
+
+    if inbound.freshness.value != "FRESH" or outbound.freshness.value != "FRESH":
+        return None
+
+    result = navigation_route(
+        {
+            "station": "KYN",
+            "from_platform": inbound.platform,
+            "to_platform": outbound.platform,
+            "data_mode": "REPLAY",
+            "avoid_stairs": (
+                "true" if journey.passenger_profile.stairs_excluded else "false"
+            ),
+        },
+        journey=journey,
+    )
+
+    if (
+        result.get("status") != "SIMULATED"
+        or result.get("scenario_preview")
+        or result.get("connection_assessment") is None
+    ):
+        return None
+
+    return RiskAssessment.model_validate(result["connection_assessment"])
+
+
 @dataclass(frozen=True)
 class MonitorRunSummary:
     shards_scanned: int
@@ -250,6 +298,19 @@ class JourneyMonitorWorker:
                         reason="LIVE_REFRESH_DISABLED",
                     )
 
+                previous = leg.interchange_snapshot
+
+                if (
+                    evidence.snapshot is None
+                    and previous is not None
+                    and previous.source == "TIMETABLE"
+                ):
+                    evidence = RailwayEvidence(
+                        snapshot=previous,
+                        mode=EvidenceMode.CACHED,
+                        reason="TIMETABLE_ONLY",
+                    )
+
                 evidences.append(evidence)
 
                 snapshot = evidence.snapshot or leg.interchange_snapshot
@@ -279,6 +340,22 @@ class JourneyMonitorWorker:
             passenger_profile=journey.passenger_profile,
             evidences=(evidences[0], evidences[1]),
         )
+
+        # Use the supported Kalyan route model for replay assessments.
+        # Never treat illustrative station geometry as verified live routing.
+        if effective_mode == DataMode.REPLAY and journey.connection_station == "KYN":
+            candidate = journey.model_copy(
+                update={
+                    "legs": legs,
+                    "assessment": assessment,
+                    "data_mode": effective_mode,
+                }
+            )
+
+            guided = guided_replay_assessment(candidate)
+
+            if guided is not None:
+                assessment = guided
 
         finished_at = self.clock()
         finished_epoch = int(finished_at.timestamp())

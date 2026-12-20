@@ -155,9 +155,9 @@ Resources:
 
       Handler: backend.handlers.journey_api.lambda_handler
 
-      MemorySize: 1024
+      MemorySize: 2048
 
-      Timeout: 15
+      Timeout: 25
 
       Environment:
         Variables:

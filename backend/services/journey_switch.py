@@ -7,10 +7,12 @@ from backend.models.dashboard import JourneyResponse, ResolvedJourneyLeg
 from backend.models.journey import DataMode, JourneyStatus
 from backend.models.railway import TrainSnapshot
 from backend.services.decision_bridge import build_risk_assessment
+from backend.services.journey_updates import with_update_history
 from backend.services.railway_refresh import EvidenceMode, RailwayEvidence
 from backend.services.rescue_service import (
     alternative_option_id,
     build_rescue_plan,
+    timetable_tracking,
 )
 from backend.services.timetable_service import alternative_services
 
@@ -29,8 +31,11 @@ def prepare_switch(
     if journey.status != JourneyStatus.ACTIVE:
         raise InvalidSwitchError("Journey is not active.")
 
-    if journey.data_mode != DataMode.REPLAY:
-        raise InvalidSwitchError("Switching is currently replay-only.")
+    replay = journey.data_mode == DataMode.REPLAY
+    if not replay and not timetable_tracking(journey):
+        raise InvalidSwitchError(
+            "Only replay and timetable-only monitoring can switch."
+        )
 
     plan = build_rescue_plan(journey, now=now)
 
@@ -40,7 +45,7 @@ def prepare_switch(
             for item in plan.options
             if item.option_id == option_id
             and item.kind == "ALTERNATE_TRAIN"
-            and item.feasible
+            and (item.feasible if replay else item.selectable)
         ),
         None,
     )
@@ -48,18 +53,25 @@ def prepare_switch(
     if option is None:
         raise InvalidSwitchError("Alternative is unavailable or outdated.")
 
-    assessment_now = journey.assessment.evaluated_at
+    assessment_now = journey.assessment.evaluated_at if replay else now
 
     arrival = journey.assessment.inbound_arrival
     transfer = journey.assessment.transfer.max_seconds
 
-    if arrival is None or transfer is None:
+    if replay and (arrival is None or transfer is None):
         raise InvalidSwitchError("Insufficient transfer evidence.")
 
-    ready = max(
-        assessment_now,
-        arrival + timedelta(seconds=transfer),
-    )
+    ready = assessment_now
+
+    if (
+        arrival is not None
+        and transfer is not None
+        and (replay or journey.assessment.risk_level != RiskLevel.UNKNOWN)
+    ):
+        ready = max(
+            ready,
+            arrival + timedelta(seconds=transfer),
+        )
 
     selected = None
 
@@ -99,6 +111,8 @@ def prepare_switch(
             "fetched_at": assessment_now,
             "freshness": "FRESH",
         }
+        if replay
+        else selected.from_snapshot
     )
 
     outbound = ResolvedJourneyLeg(
@@ -116,26 +130,26 @@ def prepare_switch(
 
     assessment = build_risk_assessment(
         now=assessment_now,
-        data_mode=DataMode.REPLAY,
+        data_mode=journey.data_mode,
         passenger_profile=journey.passenger_profile,
         evidences=(
             RailwayEvidence(
                 snapshot=inbound.interchange_snapshot,
-                mode=EvidenceMode.LIVE,
-                reason="REPLAY_INBOUND",
+                mode=EvidenceMode.LIVE if replay else EvidenceMode.CACHED,
+                reason="REPLAY_INBOUND" if replay else "UNVERIFIED_TIMETABLE",
             ),
             RailwayEvidence(
                 snapshot=snapshot,
-                mode=EvidenceMode.LIVE,
-                reason="REPLAY_ALTERNATIVE",
+                mode=EvidenceMode.LIVE if replay else EvidenceMode.CACHED,
+                reason="REPLAY_ALTERNATIVE" if replay else "UNVERIFIED_TIMETABLE",
             ),
         ),
         # Synthetic timing assumptions, not calibrated real-world errors.
-        arrival_uncertainty_seconds=60,
-        departure_uncertainty_seconds=60,
+        arrival_uncertainty_seconds=60 if replay else None,
+        departure_uncertainty_seconds=60 if replay else None,
     )
 
-    if (
+    if replay and (
         assessment.risk_level
         not in {
             RiskLevel.NORMAL,
@@ -148,15 +162,37 @@ def prepare_switch(
             "Replacement does not provide a positive conservative buffer."
         )
 
+    if not replay and (
+        snapshot.source != "TIMETABLE"
+        or selected.scheduled_departure <= now
+        or selected.scheduled_departure > journey.created_at + timedelta(days=7)
+        or selected.scheduled_departure <= inbound.scheduled_arrival
+        or (
+            assessment.available_seconds is not None
+            and assessment.transfer.max_seconds is not None
+            and assessment.available_seconds <= assessment.transfer.max_seconds
+        )
+    ):
+        raise InvalidSwitchError("Replacement is not a valid timetable connection.")
+
     updated = journey.model_copy(
         update={
             "version": journey.version + 1,
             "legs": [inbound, outbound],
             "assessment": assessment,
             "updated_at": max(now, journey.updated_at),
-            "next_evaluation_at": now + timedelta(seconds=60),
+            "next_evaluation_at": (
+                now + timedelta(seconds=60)
+                if replay
+                else max(
+                    now + timedelta(seconds=60),
+                    selected.scheduled_departure - timedelta(hours=2),
+                )
+            ),
             "latest_alert": None,
         }
     )
 
-    return JourneyResponse.model_validate_json(updated.model_dump_json())
+    return JourneyResponse.model_validate_json(
+        with_update_history(journey, updated).model_dump_json()
+    )

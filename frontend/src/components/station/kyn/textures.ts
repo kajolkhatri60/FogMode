@@ -13,7 +13,6 @@ function setupRepeat(tex: THREE.Texture, rx: number, ry: number, srgb = false) {
 
 export function useStationPbrTextures() {
   const raw = useTexture({
-    satellite: '/textures/kyn_satellite.jpg',
     concreteDiff: '/textures/concrete_diff.jpg',
     concreteNor: '/textures/concrete_nor.jpg',
     concreteRough: '/textures/concrete_rough.jpg',
@@ -48,8 +47,6 @@ export function useStationPbrTextures() {
   });
 
   return useMemo(() => {
-    raw.satellite.colorSpace = THREE.SRGBColorSpace;
-    raw.satellite.anisotropy = 8;
 
     setupRepeat(raw.concreteDiff, 24, 1.5, true);
     setupRepeat(raw.concreteNor, 24, 1.5, false);

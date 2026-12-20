@@ -1,20 +1,14 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, OrbitControls } from '@react-three/drei';
+import { Environment, OrbitControls, Line } from '@react-three/drei';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { Accessibility, AlertTriangle, CheckCircle2, Compass, Footprints, Layers, Minus, Plus, RotateCcw } from 'lucide-react';
-import { KYN_COACHES, classifyRisk, formatDuration } from '../../data/fogmodeData';
-import { useJourney } from '../../context/JourneyContext';
+import { CheckCircle2, Layers, Minus, Plus, RotateCcw } from 'lucide-react';
 import {
-  BRIDGE_DECK_Y_M,
   CAMERA_HOME,
   FOB_SPECS,
   PF_SPECS,
-  PF_Z_MAP,
-  PLATFORM_HEIGHT_M,
   TRACK_PAIR_ZS,
-  stationX,
 } from './kyn/constants';
 import { useStationPbrTextures } from './kyn/textures';
 import { StationEnvironment } from './kyn/StationEnvironment';
@@ -23,9 +17,9 @@ import { RailwayTrack } from './kyn/RailwayTrack';
 import { RailwayPlatform } from './kyn/RailwayPlatform';
 import { Footbridge } from './kyn/Footbridge';
 import { TrainCoach } from './kyn/TrainCoach';
-import { NavigationRoute } from './kyn/NavigationRoute';
-import { PlatformLabels } from './kyn/PlatformLabels';
 import { GlbAssetLayer } from './kyn/GlbAssetLayer';
+
+import type { ScenePoint } from '../../api/types';
 
 export interface CameraTarget {
   position: [number, number, number];
@@ -84,50 +78,14 @@ function KalyanPhotorealisticScene({
   controlsRef,
   cameraGoal,
   floorMode,
-  playing,
 }: {
   controlsRef: React.RefObject<OrbitControlsImpl | null>;
   cameraGoal: CameraTarget | null;
   floorMode: FloorMode;
-  playing: boolean;
 }) {
   const textures = useStationPbrTextures();
-  const { inboundPlatform, outboundPlatform, inboundCoach, outboundCoach, transfer } = useJourney();
-
-  const fromKey = inboundPlatform === '1' || inboundPlatform === '1A' ? '1A' : inboundPlatform === '3' || inboundPlatform === '2' ? '2' : inboundPlatform === '5' || inboundPlatform === '4' ? '4' : '7';
-  const toKey = outboundPlatform === '1' || outboundPlatform === '1A' ? '1A' : outboundPlatform === '3' || outboundPlatform === '2' ? '2' : outboundPlatform === '5' || outboundPlatform === '4' ? '4' : '7';
-
-  const fromCoach = KYN_COACHES.find((c) => c.code === inboundCoach) ?? KYN_COACHES[6];
-  const toCoach = KYN_COACHES.find((c) => c.code === outboundCoach) ?? KYN_COACHES[7];
-  const sameIsland = fromKey === toKey;
-  const useCentral = Math.abs(fromCoach.positionMeters - 330) + Math.abs(toCoach.positionMeters - 330) <= Math.abs(fromCoach.positionMeters - 155) + Math.abs(toCoach.positionMeters - 155);
-  const activeFobId = sameIsland ? '' : useCentral ? 'central' : 'west';
-  const fobM = useCentral ? 330 : 155;
-  const fobX = stationX(fobM);
-  const accessOff = transfer.usesLift ? -4.4 : 11.2;
-  const sx = stationX(fromCoach.positionMeters) * 0.86 + 10;
-  const ex = stationX(toCoach.positionMeters) * 0.86 + 10;
-  const sz = PF_Z_MAP[fromKey];
-  const ez = PF_Z_MAP[toKey];
-
-  // Strictly walkable route: platform deck -> stairs/lift -> bridge deck -> stairs/lift -> target platform
-  const routePoints = useMemo(() => {
-    const py = PLATFORM_HEIGHT_M + 0.55;
-    const by = BRIDGE_DECK_Y_M + 0.72;
-    if (sameIsland) {
-      return [new THREE.Vector3(sx, py, sz), new THREE.Vector3(ex, py, ez)];
-    }
-    return [
-      new THREE.Vector3(sx, py, sz),
-      new THREE.Vector3(fobX + accessOff, py, sz),
-      new THREE.Vector3(fobX + (transfer.usesLift ? -2.2 : 0), by, sz),
-      new THREE.Vector3(fobX, by, sz),
-      new THREE.Vector3(fobX, by, ez),
-      new THREE.Vector3(fobX + (transfer.usesLift ? -2.2 : 0), by, ez),
-      new THREE.Vector3(fobX + accessOff, py, ez),
-      new THREE.Vector3(ex, py, ez),
-    ];
-  }, [sx, ex, sz, ez, sameIsland, fobX, accessOff, transfer.usesLift]);
+  const sz = -2.0;
+  const ez = 47.6;
 
   return (
     <>
@@ -184,8 +142,8 @@ function KalyanPhotorealisticScene({
       ))}
 
       {/* 5. Detailed multi-car Indian Railways Express rakes (WAP-7 loco + LHB blue/white & red/white) */}
-      <TrainCoach zPos={sz + 9.8} livery="icf_blue" selectedCoach={inboundCoach} textures={textures} dimmed={floorMode === 'bridge'} />
-      <TrainCoach zPos={ez - 9.8} livery="lhb_red" selectedCoach={outboundCoach} textures={textures} dimmed={floorMode === 'bridge'} />
+      <TrainCoach zPos={sz + 9.8} livery="icf_blue" selectedCoach="" textures={textures} dimmed={floorMode === 'bridge'} />
+      <TrainCoach zPos={ez - 9.8} livery="lhb_red" selectedCoach="" textures={textures} dimmed={floorMode === 'bridge'} />
       <TrainCoach zPos={63.1} livery="emu" selectedCoach="" textures={textures} dimmed={floorMode === 'bridge'} coachCount={10} offsetX={24} />
 
       {/* 6. All 3 real riveted Pratt/Warren steel truss Foot Over Bridges with stairs & glass lifts */}
@@ -194,8 +152,8 @@ function KalyanPhotorealisticScene({
           key={fob.id}
           meters={fob.meters}
           widthM={fob.widthM}
-          highlight={fob.id === activeFobId}
-          useLift={transfer.usesLift}
+          highlight={false}
+          useLift={false}
           dimmed={floorMode === 'ground'}
           textures={textures}
         />
@@ -205,20 +163,6 @@ function KalyanPhotorealisticScene({
       <GlbAssetLayer url="/models/station.glb" position={[0, 0, 0]} scale={1} />
       <GlbAssetLayer url="/models/train.glb" position={[0, 0.3, sz + 9.8]} scale={1} />
 
-      {/* 8. Glowing walkable transfer navigation ribbon */}
-      <NavigationRoute points={routePoints} playing={playing} />
-
-      {/* 9. Clean FogMode floating platform, bridge, origin & destination labels */}
-      <PlatformLabels
-        startPos={[sx, PLATFORM_HEIGHT_M, sz]}
-        endPos={[ex, PLATFORM_HEIGHT_M, ez]}
-        startLabel={`You are here · PF ${inboundPlatform} (${inboundCoach})`}
-        endLabel={`Platform ${outboundPlatform} (${outboundCoach})`}
-        inboundKey={fromKey}
-        outboundKey={toKey}
-        activeFobId={activeFobId}
-      />
-
       <OrbitControls
         ref={controlsRef}
         makeDefault
@@ -227,7 +171,7 @@ function KalyanPhotorealisticScene({
         dampingFactor={0.07}
         enablePan
         maxPolarAngle={Math.PI * 0.46}
-        minDistance={24}
+        minDistance={6}
         maxDistance={460}
       />
     </>
@@ -237,16 +181,17 @@ function KalyanPhotorealisticScene({
 export function KynStation3D({
   cameraGoal,
   onSwitchTo2D,
+  routeLines = [],
+  passengerPosition,
 }: {
   cameraGoal: CameraTarget | null;
   onSwitchTo2D?: () => void;
+  routeLines?: ScenePoint[][];
+  passengerPosition?: ScenePoint | null;
 }) {
-  const { profile, setProfile, transfer, bufferSec } = useJourney();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const [internalGoal, setInternalGoal] = useState<CameraTarget | null>(null);
   const [floorMode, setFloorMode] = useState<FloorMode>('both');
-  const [playing, setPlaying] = useState(true);
-  const risk = classifyRisk(bufferSec);
 
   const activeGoal = useMemo(() => {
     if (!cameraGoal && !internalGoal) return null;
@@ -269,13 +214,12 @@ export function KynStation3D({
     );
   };
 
-  const stepFree = profile.avoidStairs || profile.mobility === 'WHEELCHAIR';
 
   return (
     <div
       className="station-3d-wrap"
       style={{
-        height: 'clamp(460px, 59vh, 590px)',
+        height: 'clamp(320px, 48vh, 520px)',
         borderRadius: 16,
         borderColor: '#cbd5df',
         boxShadow: '0 14px 36px rgba(10,32,25,0.14)',
@@ -284,11 +228,9 @@ export function KynStation3D({
       {/* Top-left floating frosted status pills */}
       <div className="station-3d-hud">
         <span className="fm-pill" style={{ background: 'rgba(232,246,236,0.95)', color: '#145c46', border: '1px solid #b8ddc8', backdropFilter: 'blur(8px)', boxShadow: '0 3px 10px rgba(0,0,0,0.08)' }}>
-          <CheckCircle2 size={12} /> Esri Satellite + PBR · Route unverified
+          <CheckCircle2 size={12} /> Illustrative station model
         </span>
-        <span className="fm-pill" style={{ background: 'rgba(255,244,225,0.95)', color: risk.color, border: `1px solid ${risk.color}33`, backdropFilter: 'blur(8px)', boxShadow: '0 3px 10px rgba(0,0,0,0.08)' }}>
-          <AlertTriangle size={12} /> {risk.label} ({formatDuration(bufferSec)} buffer)
-        </span>
+
       </div>
 
       {/* Top-right compass rose */}
@@ -308,22 +250,14 @@ export function KynStation3D({
           <div style={{ height: 1, background: '#e2e8f0' }} />
           <button type="button" title="Reset aerial overview" onClick={() => bumpGoal(CAMERA_HOME.position, CAMERA_HOME.target)} style={{ height: 31, border: 0, background: 'transparent', cursor: 'pointer', display: 'grid', placeItems: 'center', color: '#1e293b' }}><RotateCcw size={13} /></button>
           <div style={{ height: 1, background: '#e2e8f0' }} />
-          <button type="button" title="Play / Pause route animation" onClick={() => setPlaying((p) => !p)} style={{ height: 31, border: 0, background: 'transparent', cursor: 'pointer', display: 'grid', placeItems: 'center', color: playing ? '#2458f0' : '#64748b' }}><Compass size={13} /></button>
         </div>
 
         {onSwitchTo2D && (
           <button type="button" className="hud-chip" onClick={onSwitchTo2D} style={{ fontSize: 11, boxShadow: '0 4px 12px rgba(0,0,0,0.14)', textAlign: 'left' }}>
-            2D View
+            Route schematic
           </button>
         )}
-        <button
-          type="button"
-          className={stepFree ? 'hud-chip hud-chip--active' : 'hud-chip'}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, background: stepFree ? '#2458f0' : 'rgba(255,255,255,0.95)', borderColor: stepFree ? '#2458f0' : 'rgba(15,35,55,0.14)', boxShadow: '0 4px 12px rgba(0,0,0,0.14)' }}
-          onClick={() => setProfile({ ...profile, avoidStairs: !profile.avoidStairs })}
-        >
-          <Accessibility size={12} /> Accessibility
-        </button>
+
         <button
           type="button"
           className="hud-chip"
@@ -334,22 +268,46 @@ export function KynStation3D({
         </button>
       </div>
 
-      {/* Bottom-right route summary pill */}
-      <div style={{ position: 'absolute', right: 12, bottom: 14, zIndex: 7, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 12px', borderRadius: 999, background: 'rgba(18,28,36,0.86)', color: '#f8fafc', fontSize: 11, fontWeight: 600, backdropFilter: 'blur(8px)', boxShadow: '0 6px 18px rgba(0,0,0,0.22)' }}>
-        <Footprints size={12} color="#60a5fa" />
-        <span>Walk {transfer.walkDistanceM}m via {transfer.fobName}</span>
-        <span style={{ opacity: 0.6 }}>·</span>
-        <span>{formatDuration(transfer.guidedTotalSec)}</span>
-      </div>
-
-      <Suspense fallback={<div style={{ display: 'grid', placeItems: 'center', height: '100%', fontSize: 13, color: '#334155', background: '#d7e3ee' }}>Loading real Kalyan Junction satellite & PBR 3D textures…</div>}>
+      <Suspense fallback={<div style={{ display: 'grid', placeItems: 'center', height: '100%', fontSize: 13, color: '#334155', background: '#d7e3ee' }}>Loading illustrative Kalyan station model…</div>}>
         <Canvas
-          shadows="percentage"
+          shadows={false}
           camera={{ position: CAMERA_HOME.position, fov: 38, near: 1.0, far: 2600 }}
-          dpr={[1, 2]}
+          dpr={[1, 1.35]}
           gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.06 }}
         >
-          <KalyanPhotorealisticScene controlsRef={controlsRef} cameraGoal={activeGoal} floorMode={floorMode} playing={playing} />
+          <KalyanPhotorealisticScene controlsRef={controlsRef} cameraGoal={activeGoal} floorMode={floorMode} />
+
+          {routeLines.map((points, index) => points.length > 1 && (
+            <group key={index}>
+              <Line
+                points={points}
+                color="#ffffff"
+                lineWidth={8}
+                depthTest={false}
+                renderOrder={998}
+              />
+              <Line
+                points={points}
+                color="#2477ed"
+                lineWidth={4}
+                depthTest={false}
+                renderOrder={999}
+              />
+            </group>
+          ))}
+
+          {passengerPosition && (
+            <group position={passengerPosition}>
+              <mesh renderOrder={1000}>
+                <sphereGeometry args={[1.8, 24, 24]} />
+                <meshBasicMaterial color="#ffffff" depthTest={false} depthWrite={false} />
+              </mesh>
+              <mesh renderOrder={1001}>
+                <sphereGeometry args={[1.25, 24, 24]} />
+                <meshBasicMaterial color="#2477ed" depthTest={false} depthWrite={false} />
+              </mesh>
+            </group>
+          )}
         </Canvas>
       </Suspense>
     </div>

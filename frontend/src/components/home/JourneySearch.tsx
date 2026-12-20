@@ -1,34 +1,148 @@
-import { ArrowRight, CalendarDays, ChevronDown, MapPin, Search } from 'lucide-react';
-import { FormEvent } from 'react';
+import {
+  CalendarDays,
+  Search,
+} from 'lucide-react';
+
+import { useState } from 'react';
+import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+
+import { tomorrowIst } from '../../utils/format';
+import { resolveStation } from '../../utils/stations';
+import { StationField } from './StationField';
 
 export function JourneySearch() {
   const navigate = useNavigate();
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [date, setDate] = useState(tomorrowIst());
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    navigate('/plan', { state: {
-      from: String(form.get('from') ?? ''),
-      to: String(form.get('to') ?? ''),
-      date: String(form.get('date') ?? ''),
-    } });
-  };
+
+    if (!date || date < tomorrowIst()) {
+      setError('Choose a travel date from tomorrow onwards.');
+      return;
+    }
+
+
+    setError('');
+    setLoading(true);
+
+    try {
+      const [origin, destination] = await Promise.all([
+        resolveStation(from),
+        resolveStation(to),
+      ]);
+
+      if (origin === destination) {
+        throw new Error(
+          'Origin and destination must differ.'
+        );
+      }
+
+      navigate('/plan', {
+        state: {
+          from: origin,
+          to: destination,
+          date,
+          autoSearch: true,
+        },
+      });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to resolve the selected stations.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
-    <section className="journey-search" id="journey-search" aria-labelledby="journey-search-title">
+    <section
+      className="journey-search"
+      id="journey-search"
+      aria-labelledby="journey-search-title"
+    >
       <div className="journey-search__heading">
-        <span className="section-eyebrow">START WITH YOUR JOURNEY</span>
-        <h2 id="journey-search-title">Where are you travelling?</h2>
+        <h2 id="journey-search-title">
+          Where are you travelling?
+        </h2>
       </div>
-      <form className="journey-search__form" onSubmit={submit}>
-        <label className="search-field"><span>From (station code)</span><div><MapPin size={17} /><input name="from" defaultValue="AAA" placeholder="e.g. AAA" autoComplete="off" /></div></label>
-        <span className="search-field__swap" aria-hidden="true"><ArrowRight size={17} /></span>
-        <label className="search-field"><span>To (station code)</span><div><MapPin size={17} /><input name="to" defaultValue="BBB" placeholder="e.g. BBB" autoComplete="off" /></div></label>
-        <label className="search-field search-field--interchange"><span>Interchange (optional)</span><div><ChevronDown size={17} /><select name="interchange" defaultValue="KYN"><option value="">Choose station</option><option value="KYN">Kalyan Junction (KYN)</option></select></div></label>
-        <label className="search-field search-field--date"><span>Travel date</span><div><CalendarDays size={17} /><input name="date" type="date" defaultValue="2026-12-17" /></div></label>
-        <button className="button button--primary journey-search__submit" type="submit"><Search size={17} /> Search connections</button>
+
+
+        <p className="fog-coverage-notice">
+          <strong>Available timetable coverage</strong>
+          Search stations from our supported dataset.
+          To explore a tested journey, try Kalyan Junction (KYN)
+          to Pune Junction (PUNE).
+          Individual train services and operating dates may vary.
+        </p>
+
+      <form
+        className="journey-search__form journey-search__form--balanced"
+        onSubmit={submit}
+      >
+        <StationField
+          label="From"
+          value={from}
+          onChange={setFrom}
+          disabled={loading}
+        />
+
+        <StationField
+          label="To"
+          value={to}
+          onChange={setTo}
+          disabled={loading}
+        />
+
+        <label className="search-field">
+          <span>Travel date</span>
+
+          <div>
+            <CalendarDays size={17}/>
+
+            <input
+              type="date"
+              value={date}
+              min={tomorrowIst()}
+              required
+              disabled={loading}
+              onChange={(event) =>
+                setDate(event.target.value)
+              }
+            />
+          </div>
+        </label>
+
+        <button
+          className="button button--primary"
+          type="submit"
+          disabled={loading}
+        >
+          <Search size={17}/>
+
+          {loading ? 'Searching…' : 'Search connections'}
+        </button>
       </form>
-      <p className="journey-search__note">The AWS replay timetable demo uses synthetic data (AAA → KYN → BBB). It does not show real departures or ticket availability.</p>
+
+      {error && (
+        <p role="alert" style={{ color: '#a62929' }}>
+          {error}
+        </p>
+      )}
+
+      <p className="journey-search__note">
+        Explore scheduled railway connections.
+        Confirm service operation and ticket availability
+        before travelling.
+      </p>
     </section>
   );
 }

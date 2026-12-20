@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+from functools import lru_cache
+from sys import maxsize
 
 from backend.models.assessment import TransferBasis
 from backend.models.dashboard import ResolvedJourneyLeg
@@ -120,6 +122,88 @@ def plan_connections(
     return results[:limit]
 
 
+def diverse_recommendations(
+    candidates: list[JourneySearchCandidate],
+    limit: int,
+) -> list[JourneySearchCandidate]:
+    """Diversify ranked journeys without deleting timetable records."""
+    groups = {}
+
+    for candidate in candidates:
+        groups.setdefault(candidate.assessment.risk_level, []).append(candidate)
+
+    selected = []
+
+    for group in groups.values():
+        departures = set()
+        patterns = set()
+        first_pass = []
+        second_pass = []
+        repeated = []
+
+        for candidate in group:
+            first, last = candidate.legs
+            departure = first.scheduled_departure.astimezone(IST)
+
+            window = (
+                departure.date(),
+                departure.hour // 2,
+            )
+
+            pattern = (
+                candidate.connection_station,
+                first.scheduled_departure,
+                first.scheduled_arrival,
+                last.scheduled_departure,
+                last.scheduled_arrival,
+            )
+
+            if pattern in patterns:
+                repeated.append(candidate)
+                continue
+
+            patterns.add(pattern)
+
+            if window not in departures:
+                departures.add(window)
+                first_pass.append(candidate)
+            else:
+                second_pass.append(candidate)
+
+        selected.extend(first_pass)
+        selected.extend(second_pass)
+        selected.extend(repeated)
+
+        if len(selected) >= limit:
+            break
+
+    return selected[:limit]
+
+
+def scheduled_margin_rank(assessment) -> int:
+    """Rank scheduled suitability without changing live risk."""
+    available = assessment.available_seconds
+    minimum = assessment.transfer.min_seconds
+    maximum = assessment.transfer.max_seconds
+
+    if available is None or minimum is None or maximum is None:
+        return 2
+
+    if available < minimum:
+        return 3
+
+    if assessment.risk_level == "UNKNOWN":
+        return 2
+
+    if assessment.risk_level in ("HIGH_RISK", "LIKELY_INFEASIBLE"):
+        return 1
+
+    if available - maximum >= 600:
+        return 0
+
+    return 1
+
+
 def plan_from_timetable(
     index: TimetableIndex,
     *,
@@ -152,6 +236,15 @@ def plan_from_timetable(
 
     ready = max(earliest_departure, now)
 
+    @lru_cache(maxsize=512)
+    def onward_services(hub, day):
+        return index.search(
+            hub,
+            destination,
+            day,
+            limit=maxsize,
+        )
+
     for inbound in index.search_from(origin, boarding_date):
         hub = inbound.to_station
 
@@ -173,16 +266,13 @@ def plan_from_timetable(
             connection_date,
             connection_date + timedelta(days=1),
         ):
-            for outbound in index.search(
-                hub,
-                destination,
-                day,
-                limit=onward_services_per_hub,
-                earliest_departure=onward_ready,
-            ):
-                if outbound.scheduled_departure > latest:
-                    continue
+            eligible = [
+                leg
+                for leg in onward_services(hub, day)
+                if onward_ready <= leg.scheduled_departure <= latest
+            ][:onward_services_per_hub]
 
+            for outbound in eligible:
                 key = (
                     inbound.train_number,
                     inbound.origin_start_date.isoformat(),
@@ -219,13 +309,16 @@ def plan_from_timetable(
     candidates.sort(
         key=lambda c: (
             rank[c.assessment.risk_level],
+            scheduled_margin_rank(c.assessment),
             c.destination_arrival,
             c.legs[0].train_number,
             c.legs[1].train_number,
         )
     )
     return JourneySearchResponse(
-        items=candidates[:limit], data_mode=DataMode.CACHED, next_cursor=None
+        items=diverse_recommendations(candidates, limit),
+        data_mode=DataMode.CACHED,
+        next_cursor=None,
     )
 
 

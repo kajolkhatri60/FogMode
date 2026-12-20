@@ -1,9 +1,12 @@
 import type {
   DataMode,
   JourneyResponse,
+  JourneyCreationMode,
   JourneySearchResponse,
   PassengerProfileRequest,
   RescueResponse,
+  TrainSearchResponse,
+  NavigationResponse,
 } from './types';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '')
@@ -64,26 +67,61 @@ function queryString(values: Record<string, string | number | boolean | undefine
 }
 
 export function searchJourneys(params: {
-  from: string; to: string; date: string; profile: PassengerProfileRequest; dataMode?: DataMode;
+  from: string; to: string; date: string; profile: PassengerProfileRequest; dataMode?: DataMode; departureAfter?: string;
 }): Promise<JourneySearchResponse> {
   const qs = queryString({
     from: params.from.trim().toUpperCase(),
     to: params.to.trim().toUpperCase(),
     date: params.date,
+    departure_after: params.departureAfter,
     mobility: params.profile.mobility,
     luggage: params.profile.luggage,
     station_familiarity: params.profile.station_familiarity,
     party_size: params.profile.party_size,
     avoid_stairs: params.profile.avoid_stairs,
-    data_mode: params.dataMode ?? 'REPLAY',
+    data_mode: params.dataMode ?? 'CACHED',
   });
   return apiRequest(`/journeys/search?${qs}`);
 }
 
-export function searchTrains(params: { from: string; to: string; date: string }): Promise<{ items: Array<Record<string, unknown>>; data_mode: DataMode; disclaimer?: string }> {
+export function searchBookedJourney(params: {
+  from: string;
+  to: string;
+  connectionStation: string;
+  date: string;
+  outboundDate: string;
+  inboundTrain: string;
+  outboundTrain: string;
+  profile: PassengerProfileRequest;
+}): Promise<JourneySearchResponse & {
+  search_type?: 'BOOKED';
+}> {
+  const qs = queryString({
+    from: params.from,
+    to: params.to,
+    connection_station: params.connectionStation,
+    date: params.date,
+    outbound_date: params.outboundDate,
+    inbound_train: params.inboundTrain,
+    outbound_train: params.outboundTrain,
+    mobility: params.profile.mobility,
+    luggage: params.profile.luggage,
+    station_familiarity: params.profile.station_familiarity,
+    party_size: params.profile.party_size,
+    avoid_stairs: params.profile.avoid_stairs,
+    search_type: 'BOOKED',
+    data_mode: 'CACHED',
+  });
+
+  return apiRequest(`/journeys/search?${qs}`);
+}
+
+export function searchTrains(params: { from: string; to: string; date: string; dataMode?: 'CACHED' | 'REPLAY'; departureAfter?: string }): Promise<TrainSearchResponse> {
   const qs = queryString({
     from: params.from.trim().toUpperCase(), to: params.to.trim().toUpperCase(),
-    date: params.date, data_mode: 'REPLAY',
+    date: params.date,
+    departure_after: params.departureAfter,
+    data_mode: params.dataMode ?? 'CACHED',
   });
   return apiRequest(`/trains/search?${qs}`);
 }
@@ -92,7 +130,7 @@ export function getReplayScenarios(): Promise<{ scenarios: string[]; data_mode: 
   return apiRequest('/replay/scenarios');
 }
 
-export function getReplayStep(scenario: string, step = 0): Promise<Record<string, unknown>> {
+export function getReplayStep(scenario: string, step = 0): Promise<import('./types').ReplayStepResponse> {
   return apiRequest(`/replay/scenarios?${queryString({ scenario, step })}`);
 }
 
@@ -100,17 +138,23 @@ export function createJourney(input: {
   legs: [Record<string, unknown>, Record<string, unknown>];
   connection_station: string;
   passenger_profile: PassengerProfileRequest;
-  data_mode: DataMode;
-}): Promise<JourneyResponse> {
+  data_mode: JourneyCreationMode;
+}, idempotencyKey = crypto.randomUUID()): Promise<JourneyResponse> {
   return apiRequest('/journeys', {
     method: 'POST',
-    headers: { 'Idempotency-Key': crypto.randomUUID() },
+    headers: { 'Idempotency-Key': idempotencyKey },
     body: JSON.stringify(input),
   });
 }
 
-export function getJourney(journeyId: string): Promise<JourneyResponse> {
-  return apiRequest(`/journeys/${encodeURIComponent(journeyId)}`);
+export function getJourney(
+  journeyId: string,
+  signal?: AbortSignal,
+): Promise<JourneyResponse> {
+  return apiRequest(
+    `/journeys/${encodeURIComponent(journeyId)}`,
+    { signal, cache: 'no-store' },
+  );
 }
 
 export function getRescuePlan(journeyId: string): Promise<RescueResponse> {
@@ -150,7 +194,7 @@ export function revokeShare(journeyId: string, shareId: string): Promise<void> {
   return apiRequest(`/journeys/${encodeURIComponent(journeyId)}/share/${encodeURIComponent(shareId)}`, { method: 'DELETE' });
 }
 
-export function getSharedJourney(shareToken: string): Promise<Record<string, unknown>> {
+export function getSharedJourney(shareToken: string): Promise<import('./types').SharedJourneyResponse> {
   return apiRequest('/shared/journey', { headers: { Authorization: `Bearer ${shareToken}` } });
 }
 
@@ -165,6 +209,18 @@ export interface PorterBooking {
   simulation: boolean;
   disclaimer: string;
   demo_otp?: string;
+  operator_token?: string;
+  updated_at?: number;
+  tracking_stage?: string;
+  pickup_platform?: string | null;
+  destination_platform?: string | null;
+  pickup_coach?: string | null;
+  destination_coach?: string | null;
+  luggage?: string;
+  party_size?: number;
+  demo_charge_paise?: number | null;
+  payment_collected?: boolean;
+  completed_at?: number | null;
 }
 
 export function createPorterBooking(journeyId: string, optionId: string, expectedVersion: number): Promise<PorterBooking> {
@@ -173,8 +229,17 @@ export function createPorterBooking(journeyId: string, optionId: string, expecte
   });
 }
 
-export function getPorterBooking(journeyId: string, bookingId: string): Promise<PorterBooking> {
-  return apiRequest(`/journeys/${encodeURIComponent(journeyId)}/porter-bookings/${encodeURIComponent(bookingId)}`);
+export function getPorterBooking(
+  journeyId: string,
+  bookingId: string,
+): Promise<PorterBooking> {
+  return apiRequest(
+    `/journeys/${encodeURIComponent(journeyId)}/porter-bookings/${encodeURIComponent(bookingId)}`,
+    {
+      signal: AbortSignal.timeout(12000),
+      cache: 'no-store',
+    },
+  );
 }
 
 export function verifyPorterBooking(journeyId: string, bookingId: string, otp: string): Promise<PorterBooking> {
@@ -202,8 +267,48 @@ export function submitPassengerFeedback(journeyId: string, feedback: {
 }
 
 export function getNavigationRoute(params: {
-  station: string; from_platform: string; to_platform: string; avoid_stairs: boolean;
-}): Promise<Record<string, unknown>> {
+  station: string;
+  from_platform: string;
+  to_platform: string;
+  avoid_stairs: boolean;
+  journey_id?: string;
+  start_node?: string;
+}, signal?: AbortSignal): Promise<NavigationResponse> {
   const qs = queryString({ ...params, data_mode: 'REPLAY' });
-  return apiRequest(`/navigation/route?${qs}`);
+  return apiRequest(`/navigation/route?${qs}`, {
+    signal, cache: 'no-store',
+  });
+}
+
+
+export function advancePorterReplay(
+  journeyId: string,
+  bookingId: string,
+  operatorToken: string,
+  action: 'arrive' | 'verify' | 'complete',
+  otp?: string,
+): Promise<PorterBooking> {
+  const path =
+    `/journeys/${encodeURIComponent(journeyId)}` +
+    `/porter-bookings/${encodeURIComponent(bookingId)}`;
+
+  return apiRequest(
+    action === 'verify' ? `${path}/verify` : path,
+    {
+      method: action === 'verify' ? 'POST' : 'PATCH',
+      headers: {
+        Authorization: `Bearer ${operatorToken}`,
+      },
+      signal: AbortSignal.timeout(12000),
+      body: JSON.stringify(
+        action === 'verify'
+          ? { otp }
+          : {
+              status: action === 'arrive'
+                ? 'AT_PICKUP'
+                : 'COMPLETED',
+            },
+      ),
+    },
+  );
 }

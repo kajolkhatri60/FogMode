@@ -15,6 +15,7 @@ from botocore.exceptions import ClientError
 
 from backend.models.dashboard import JourneyResponse, PublishStatus
 from backend.models.journey import JourneyStatus
+from backend.services.journey_updates import with_update_history
 
 MONITOR_SHARDS = 4
 TERMINAL_RETENTION_SECONDS = 7 * 24 * 60 * 60
@@ -197,6 +198,27 @@ class DynamoJourneyRepository:
 
         return _decode_journey(item)
 
+    def get_for_assistance(
+        self,
+        journey_id: str,
+        now_epoch: int,
+    ) -> JourneyResponse | None:
+        """Internal lookup after booking-specific authorization."""
+        response = self.table.get_item(
+            Key={"journey_id": journey_id},
+            ConsistentRead=True,
+        )
+        item = response.get("Item")
+
+        if item is None:
+            return None
+
+        ttl = item.get("ttl_epoch")
+        if ttl is not None and int(ttl) <= now_epoch:
+            return None
+
+        return _decode_journey(item)
+
     def cancel(
         self,
         journey_id: str,
@@ -281,6 +303,14 @@ class DynamoJourneyRepository:
 
         updated = JourneyResponse.model_validate_json(updated.model_dump_json())
 
+        timetable = previous.data_mode.value == "CACHED" and all(
+            leg.interchange_snapshot is not None
+            and leg.interchange_snapshot.source == "TIMETABLE"
+            for leg in (*previous.legs, *updated.legs)
+        )
+
+        replay = previous.data_mode.value == "REPLAY"
+
         if (
             updated.journey_id != previous.journey_id
             or updated.version != previous.version + 1
@@ -290,8 +320,8 @@ class DynamoJourneyRepository:
             or updated.legs[0] != previous.legs[0]
             or updated.legs[1].to_station != previous.legs[1].to_station
             or updated.status != JourneyStatus.ACTIVE
-            or updated.data_mode.value != "REPLAY"
-            or previous.data_mode.value != "REPLAY"
+            or not (replay or timetable)
+            or updated.data_mode != previous.data_mode
             or updated.next_evaluation_at is None
         ):
             raise ValueError("Invalid replacement journey.")
@@ -300,6 +330,24 @@ class DynamoJourneyRepository:
 
         if due <= now_epoch:
             raise ValueError("Invalid monitoring deadline.")
+
+        updated = with_update_history(previous, updated)
+        monitor_until = int(updated.legs[1].scheduled_departure.timestamp()) + 1800
+
+        if timetable and (
+            monitor_until <= due
+            or monitor_until - 1800 <= now_epoch
+            or monitor_until - 1800 > int(previous.created_at.timestamp()) + 7 * 86400
+        ):
+            raise ValueError("Invalid replacement monitoring window.")
+
+        window_update = ", monitor_until_epoch = :new_until" if timetable else ""
+
+        window_condition = (
+            "AND monitor_until_epoch > :now "
+            if timetable
+            else "AND monitor_until_epoch >= :due "
+        )
 
         public = _encode_journey(updated)
 
@@ -313,16 +361,17 @@ class DynamoJourneyRepository:
                     "updated_at = :updated, "
                     "next_evaluation_at = :evaluation, "
                     "monitor_due_at = :due, "
-                    "latest_alert = :null "
-                    "REMOVE lease_id, lease_until_epoch"
+                    "latest_alert = :null, update_history = :history"
+                    + window_update
+                    + " REMOVE lease_id, lease_until_epoch"
                 ),
                 ConditionExpression=(
                     "owner_hash = :owner "
                     "AND #version = :expected "
                     "AND #status = :active "
-                    "AND data_mode = :replay "
-                    "AND monitor_until_epoch >= :due "
-                    "AND attribute_exists(monitor_pk) "
+                    "AND data_mode = :mode "
+                    + window_condition
+                    + "AND attribute_exists(monitor_pk) "
                     "AND (attribute_not_exists(lease_until_epoch) "
                     "OR lease_until_epoch <= :now)"
                 ),
@@ -335,6 +384,7 @@ class DynamoJourneyRepository:
                 ExpressionAttributeValues={
                     ":legs": public["legs"],
                     ":assessment": public["assessment"],
+                    ":history": public["update_history"],
                     ":new_version": updated.version,
                     ":updated": public["updated_at"],
                     ":evaluation": public["next_evaluation_at"],
@@ -343,7 +393,8 @@ class DynamoJourneyRepository:
                     ":owner": hash_owner_token(owner_token),
                     ":expected": previous.version,
                     ":active": "ACTIVE",
-                    ":replay": "REPLAY",
+                    ":mode": previous.data_mode.value,
+                    **({":new_until": monitor_until} if timetable else {}),
                     ":now": now_epoch,
                 },
             )
@@ -510,6 +561,7 @@ class DynamoJourneyRepository:
         elif next_due_epoch is not None or updated.next_evaluation_at is not None:
             raise ValueError("Completed journey cannot remain scheduled.")
 
+        updated = with_update_history(previous, updated)
         public = _encode_journey(updated)
 
         names = {

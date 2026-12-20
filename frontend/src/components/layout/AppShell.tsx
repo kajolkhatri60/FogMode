@@ -1,14 +1,16 @@
-import { ArrowRight, Menu, TrainFront, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Menu, TrainFront, X } from 'lucide-react';
+import { useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { navigation } from '../../data/navigation';
-import { DemoDialog } from '../home/DemoDialog';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const demoDialog = useRef<HTMLDialogElement>(null);
-  const { pathname } = useLocation();
-  const current = navigation.find((item) => item.href === pathname)?.label ?? 'FogMode';
+  const { pathname, search } = useLocation();
+  const current =
+    pathname === '/rescue' &&
+    new URLSearchParams(search).get('focus') === 'porter'
+      ? 'Porter assistance'
+      : navigation.find((item) => item.href === pathname)?.label ?? 'FogMode';
 
   return (
     <div className="app-frame">
@@ -71,20 +73,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="topbar__section">{current}</span>
           </div>
 
-          <button
-            type="button"
-            className="topbar__cta"
-            onClick={() => demoDialog.current?.showModal()}
-          >
-            <span>Try demo</span>
-            <ArrowRight size={15} strokeWidth={2.2} />
-          </button>
+
         </header>
 
         <main>{children}</main>
       </div>
 
-      <DemoDialog dialogRef={demoDialog} />
+
     </div>
   );
 }

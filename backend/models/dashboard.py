@@ -51,6 +51,13 @@ class ResolvedJourneyLeg(JourneyLegInput):
         return self
 
 
+class JourneyUpdate(BaseModel):
+    version: int
+    recorded_at: UTCDateTime
+    risk_level: RiskLevel
+    changes: list[str]
+
+
 class JourneyResponse(BaseModel):
     """Complete passenger dashboard response."""
 
@@ -74,6 +81,10 @@ class JourneyResponse(BaseModel):
     assessment: RiskAssessment
     next_evaluation_at: UTCDateTime | None = None
     latest_alert: AlertSummary | None = None
+    update_history: list[JourneyUpdate] = Field(
+        default_factory=list,
+        max_length=24,
+    )
 
     @model_validator(mode="after")
     def validate_connection(self) -> Self:
@@ -88,8 +99,7 @@ class JourneyResponse(BaseModel):
         for leg in self.legs:
             if (
                 leg.interchange_snapshot is not None
-                and leg.interchange_snapshot.station_code
-                != self.connection_station
+                and leg.interchange_snapshot.station_code != self.connection_station
             ):
                 raise ValueError("Snapshot station does not match interchange")
 

@@ -55,6 +55,27 @@ class PorterService:
             "pickup_landmark": item["pickup_landmark"],
             "expires_at": int(item["expires_at"]),
             "simulation": True,
+            "updated_at": int(item.get("updated_at", 0)),
+            "tracking_stage": (
+                "AT_PICKUP"
+                if status == "CONFIRMED" and item.get("arrived_at")
+                else "APPROACHING"
+                if status == "CONFIRMED"
+                else status
+            ),
+            "pickup_platform": item.get("pickup_platform"),
+            "destination_platform": item.get("destination_platform"),
+            "pickup_coach": item.get("pickup_coach"),
+            "destination_coach": item.get("destination_coach"),
+            "luggage": item.get("luggage"),
+            "party_size": int(item.get("party_size", 1)),
+            "demo_charge_paise": (
+                int(item["demo_charge_paise"]) if "demo_charge_paise" in item else None
+            ),
+            "payment_collected": False,
+            "completed_at": (
+                int(item["completed_at"]) if "completed_at" in item else None
+            ),
             "disclaimer": (
                 "Simulated assistance only. No real porter has been assigned."
             ),
@@ -124,6 +145,7 @@ class PorterService:
         epoch = int(now.timestamp())
         otp = f"{secrets.randbelow(1000000):06d}"
         salt = secrets.token_hex(16)
+        operator_token = "porter_" + secrets.token_urlsafe(32)
 
         item = {
             **self._key(journey.journey_id),
@@ -135,6 +157,19 @@ class PorterService:
             "otp_salt": salt,
             "otp_hash": self._digest(salt, otp),
             "attempts": 0,
+            "operator_hash": sha256(operator_token.encode()).hexdigest(),
+            "updated_at": epoch,
+            "pickup_platform": journey.legs[0].interchange_snapshot.platform
+            if journey.legs[0].interchange_snapshot
+            else None,
+            "destination_platform": journey.legs[1].interchange_snapshot.platform
+            if journey.legs[1].interchange_snapshot
+            else None,
+            "pickup_coach": journey.legs[0].coach,
+            "destination_coach": journey.legs[1].coach,
+            "luggage": journey.passenger_profile.luggage.value,
+            "party_size": journey.passenger_profile.party_size,
+            "demo_charge_paise": 15000,
             "revision": 1,
             "expires_at": epoch + 600,
             "ttl_epoch": epoch + 86400,
@@ -157,6 +192,7 @@ class PorterService:
         return {
             **self._public(item, epoch),
             "demo_otp": otp,
+            "operator_token": operator_token,
         }
 
     def get(
@@ -169,6 +205,45 @@ class PorterService:
             self._read(journey_id, booking_id),
             now_epoch,
         )
+
+    def authorize_operator(
+        self,
+        journey_id: str,
+        booking_id: str,
+        token: str,
+        now_epoch: int,
+    ) -> dict:
+        item = self._read(journey_id, booking_id)
+        supplied_hash = sha256(token.encode()).hexdigest()
+
+        if not hmac.compare_digest(
+            item.get("operator_hash", ""),
+            supplied_hash,
+        ):
+            raise PorterError(404, "Assistance booking not found.")
+
+        if int(item["ttl_epoch"]) <= now_epoch:
+            raise PorterError(404, "Assistance booking expired.")
+
+        return self._public(item, now_epoch)
+
+    def mark_arrived(
+        self,
+        journey_id: str,
+        booking_id: str,
+        now_epoch: int,
+    ) -> dict:
+        item = self._read(journey_id, booking_id)
+
+        if self._public(item, now_epoch)["status"] != "CONFIRMED":
+            raise PorterError(409, "Pickup arrival is unavailable.")
+
+        if not item.get("arrived_at"):
+            item["arrived_at"] = now_epoch
+            item["updated_at"] = now_epoch
+            self._save(item)
+
+        return self._public(item, now_epoch)
 
     def verify(
         self,
@@ -188,6 +263,7 @@ class PorterService:
             raise PorterError(409, "Pickup verification unavailable.")
 
         item["attempts"] = int(item["attempts"]) + 1
+        item["updated_at"] = now_epoch
 
         valid = hmac.compare_digest(
             item["otp_hash"],
@@ -228,6 +304,9 @@ class PorterService:
             raise PorterError(409, "Invalid assistance status transition.")
 
         item["status"] = status
+        item["updated_at"] = now_epoch
+        if status == "COMPLETED":
+            item["completed_at"] = now_epoch
         item.pop("otp_hash", None)
         item.pop("otp_salt", None)
 

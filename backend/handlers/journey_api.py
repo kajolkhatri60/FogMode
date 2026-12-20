@@ -52,6 +52,7 @@ from backend.services.replay_resolver import (
     InvalidConnectionError,
     JourneyDataUnavailableError,
     ReplayJourneyResolver,
+    replay_day_offset,
 )
 
 logger = logging.getLogger(__name__)
@@ -86,7 +87,7 @@ class PorterVerifyRequest(BaseModel):
 class PorterUpdateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    status: Literal["CANCELLED", "COMPLETED"]
+    status: Literal["AT_PICKUP", "CANCELLED", "COMPLETED"]
 
 
 class SwitchJourneyRequest(BaseModel):
@@ -308,6 +309,14 @@ def handle_request(
 
         headers = _headers(event)
         owner_token = _owner_token(headers)
+        operator = owner_token.startswith("porter_")
+
+        if operator and porter_match is None:
+            raise ApiError(
+                403,
+                "FORBIDDEN",
+                "Porter authorization is limited to assistance.",
+            )
 
         if train_search_route or journey_search_route or navigation_search_route:
             if method != "GET":
@@ -317,7 +326,21 @@ def handle_request(
 
             try:
                 if navigation_search_route:
-                    result = navigation_route(query)
+                    navigation_journey_id = query.get("journey_id")
+
+                    navigation_journey = (
+                        service.get(
+                            navigation_journey_id,
+                            owner_token,
+                        )
+                        if navigation_journey_id
+                        else None
+                    )
+
+                    result = navigation_route(
+                        query,
+                        journey=navigation_journey,
+                    )
                 else:
                     result = search_timetable(
                         query,
@@ -357,7 +380,10 @@ def handle_request(
                 raise ApiError(
                     400, "INVALID_REQUEST", "Unknown replay scenario."
                 ) from error
-            base_now = REPLAY_BASE_TIME
+            base_now = REPLAY_BASE_TIME + replay_day_offset(
+                REPLAY_BASE_TIME,
+                datetime.now(UTC),
+            )
             steps = build_replay_steps(scenario_id, base_now)
 
             if not 0 <= step_idx < len(steps):
@@ -492,8 +518,6 @@ def handle_request(
         if porter_match is not None:
             journey_id, booking_id, verify_route = porter_match.groups()
 
-            journey = service.get(journey_id, owner_token)
-
             if service.activity_table is None:
                 raise ApiError(
                     503,
@@ -506,6 +530,32 @@ def handle_request(
             epoch = int(now.timestamp())
 
             try:
+                operator_booking = None
+
+                if operator:
+                    if booking_id is None:
+                        raise ApiError(403, "FORBIDDEN", "Invalid porter operation.")
+
+                    operator_booking = porter.authorize_operator(
+                        journey_id,
+                        booking_id,
+                        owner_token,
+                        epoch,
+                    )
+
+                    if method == "GET" and not verify_route:
+                        return _response(200, operator_booking)
+
+                    journey = service.repository.get_for_assistance(journey_id, epoch)
+                    if (
+                        journey is None
+                        or journey.status.value != "ACTIVE"
+                        or journey.data_mode.value != "REPLAY"
+                    ):
+                        raise PorterError(409, "Journey is no longer active.")
+                else:
+                    journey = service.get(journey_id, owner_token)
+
                 if booking_id is None and method == "POST":
                     request = PorterRequest.model_validate(_parse_body(event))
                     return _response(
@@ -519,15 +569,22 @@ def handle_request(
                     )
 
                 if booking_id and verify_route and method == "POST":
+                    if not operator:
+                        raise ApiError(
+                            403,
+                            "FORBIDDEN",
+                            "Only the assigned porter can verify pickup.",
+                        )
+
+                    if operator_booking["tracking_stage"] != "AT_PICKUP":
+                        raise PorterError(
+                            409, "Confirm arrival before verifying pickup."
+                        )
+
                     request = PorterVerifyRequest.model_validate(_parse_body(event))
                     return _response(
                         200,
-                        porter.verify(
-                            journey,
-                            booking_id,
-                            request.otp,
-                            epoch,
-                        ),
+                        porter.verify(journey, booking_id, request.otp, epoch),
                     )
 
                 if booking_id and not verify_route:
@@ -539,6 +596,33 @@ def handle_request(
 
                     if method == "PATCH":
                         request = PorterUpdateRequest.model_validate(_parse_body(event))
+
+                        if request.status == "AT_PICKUP":
+                            if not operator:
+                                raise ApiError(
+                                    403,
+                                    "FORBIDDEN",
+                                    "Only the assigned porter can confirm arrival.",
+                                )
+                            return _response(
+                                200,
+                                porter.mark_arrived(journey_id, booking_id, epoch),
+                            )
+
+                        if request.status == "COMPLETED" and not operator:
+                            raise ApiError(
+                                403,
+                                "FORBIDDEN",
+                                "Only the assigned porter can complete assistance.",
+                            )
+
+                        if request.status == "CANCELLED" and operator:
+                            raise ApiError(
+                                403,
+                                "FORBIDDEN",
+                                "Only the passenger can cancel this booking.",
+                            )
+
                         return _response(
                             200,
                             porter.update_status(

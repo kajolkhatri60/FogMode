@@ -57,7 +57,7 @@
   background: radial-gradient(circle at 34% 30%, #fff, #e5ebef 65%, #cfd9e0);
   box-shadow: inset -18px -18px 42px rgba(45,74,96,.14), 0 24px 55px rgba(24,48,42,.1);
 }
-@media (max-width: 760px) {
+@media all {
   .globe-scene { min-height: 280px; }
   .globe-node-label { font-size: 9.5px; }
 }

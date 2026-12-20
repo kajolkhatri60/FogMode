@@ -1,3 +1,4 @@
+import { GuidedDemoButton } from '../components/home/GuidedDemoButton';
 import { ArrowRight, Compass, Minus, Plus, Route, ShieldAlert, TrainFront } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
@@ -22,7 +23,7 @@ export function HomePage() {
             your connection.
           </h1>
           <p className="hero__description">
-            Predict connection risk across live Indian rail transfers, navigate complex stations in 3D, and review feasible Plan B routes early.
+            Predict connection risks, navigate station transfers, and find your next train before a missed connection.
           </p>
           <div className="hero__actions">
             <Link className="button button--primary" to="/plan">
@@ -32,6 +33,8 @@ export function HomePage() {
             <Link className="button button--outline" to="/active">
               Track existing journey
             </Link>
+
+            <GuidedDemoButton />
           </div>
         </motion.div>
 
@@ -67,25 +70,10 @@ export function HomePage() {
             <div className="visual-card__content">
               <h2 className="visual-card__title">Predict connection risk</h2>
 
-              <div className="risk-timeline" aria-label="Sample transfer timeline: Arrives 10:24, Buffer 18 min, Departs 10:42">
-                <div className="risk-timeline__times">
-                  <div className="risk-timeline__stop">
-                    <span>Arrives</span>
-                    <strong>10:24</strong>
-                  </div>
-                  <div className="risk-timeline__stop risk-timeline__stop--right">
-                    <span>Departs</span>
-                    <strong>10:42</strong>
-                  </div>
-                </div>
-                <div className="risk-timeline__track">
-                  <span className="risk-timeline__dot risk-timeline__dot--active" />
-                  <span className="risk-timeline__line" />
-                  <span className="risk-timeline__pill">Buffer 18 min</span>
-                  <span className="risk-timeline__line" />
-                  <span className="risk-timeline__dot" />
-                </div>
-              </div>
+              <p style={{ fontSize: 13, lineHeight: 1.5 }}>
+                Personalized transfer estimates, connection deadlines
+                and evidence-aware risk assessment.
+              </p>
             </div>
           </Link>
         </motion.div>
@@ -109,7 +97,10 @@ export function HomePage() {
             </span>
 
             <div className="visual-card__content">
-              <h2 className="visual-card__title">Navigate in 3D</h2>
+              <h2 className="visual-card__title">Explore stations in 3D</h2>
+              <p style={{ fontSize: 13 }}>
+                Interactive station routing simulation
+              </p>
             </div>
           </Link>
         </motion.div>
@@ -144,6 +135,9 @@ export function HomePage() {
 
             <div className="visual-card__content">
               <h2 className="visual-card__title">Find your Plan B</h2>
+              <p style={{ fontSize: 13 }}>
+                Review alternative connections
+              </p>
             </div>
           </Link>
         </motion.div>
@@ -153,7 +147,7 @@ export function HomePage() {
 
       <footer className="home-footer">
         <span>FogMode · Connection guard for Indian Railways</span>
-        <span>Data freshness is always labeled across live, cached, timetable, and demo states.</span>
+        <span>Timetable evidence and simulated replay are clearly distinguished. Verify service operation and ticket availability separately.</span>
       </footer>
     </div>
   );

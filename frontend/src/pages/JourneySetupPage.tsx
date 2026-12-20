@@ -1,256 +1,360 @@
-import { Accessibility, ArrowRight, Briefcase, Compass, MapPin, Users } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Footprints,
+  Info,
+  ShieldCheck,
+  TrainFront,
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useState } from 'react';
-import { KYN_COACHES, Luggage, Mobility, Familiarity, classifyRisk, formatDuration } from '../data/fogmodeData';
+
 import { useJourney } from '../context/JourneyContext';
+import { formatIst, formatSeconds } from '../utils/format';
+import { loadStations } from '../utils/stations';
+
+import { PassengerPreferenceSummary } from '../components/PassengerPreferences';
+import './journeySetup.css';
+
+
 
 export function JourneySetupPage() {
   const navigate = useNavigate();
-  const [creating, setCreating] = useState(false);
-  const [createError, setCreateError] = useState('');
+
   const {
-    candidate, profile, setProfile,
-    inboundPlatform, setInboundPlatform, outboundPlatform, setOutboundPlatform,
-    inboundCoach, setInboundCoach, outboundCoach, setOutboundCoach,
-    transfer, availableSec, bufferSec, createTrackedJourney,
+    profile,
+    selectedSearchCandidate,
+    selectedCreationMode,
+    inboundCoach,
+    setInboundCoach,
+    outboundCoach,
+    setOutboundCoach,
+    createTrackedJourney,
   } = useJourney();
 
-  const risk = classifyRisk(bufferSec);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+  const inFlight = useRef(false);
 
-  const mobilityOpts: { key: Mobility; label: string; desc: string }[] = [
-    { key: 'STANDARD', label: 'Standard pace', desc: '1.05 m/s avg walk speed' },
-    { key: 'SLOW_WALKING', label: 'Unrushed / Seniors', desc: '0.78 m/s · wider margin' },
-    { key: 'WHEELCHAIR', label: 'Wheelchair / Step-free', desc: 'Forces lifts & ramps only' },
-  ];
+  const isReplay = selectedCreationMode === 'REPLAY';
 
-  const luggageOpts: { key: Luggage; label: string; desc: string }[] = [
-    { key: 'NONE', label: 'Hands-free', desc: 'No speed penalty' },
-    { key: 'LIGHT', label: 'Backpack / Cabin', desc: '−7% pace adjustment' },
-    { key: 'HEAVY', label: 'Heavy suitcases', desc: '−18% pace · +25s alight' },
-  ];
+  useEffect(() => {
+    let cancelled = false;
 
-  const familiarityOpts: { key: Familiarity; label: string; desc: string }[] = [
-    { key: 'FAMILIAR', label: 'Know this station', desc: 'Minimal wayfinding buffer' },
-    { key: 'FIRST_VISIT', label: 'First visit to KYN', desc: 'Adds signage / orientation time' },
-  ];
+    loadStations()
+      .then(stations => {
+        if (cancelled) return;
+
+        setNames(Object.fromEntries(
+          stations.map(station => [
+            station.code,
+            station.name,
+          ]),
+        ));
+      })
+      .catch(() => {
+        // Station codes remain available as a fallback.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    document.getElementById('setup-top')?.scrollIntoView({
+      block: 'start',
+    });
+  }, []);
+
+  function stationName(code: string) {
+    const value = names[code] || code;
+
+    return value.toLowerCase().replace(
+      /\b[a-z]/g,
+      char => char.toUpperCase(),
+    );
+  }
+
+  async function startMonitoring(event: FormEvent) {
+    event.preventDefault();
+
+    if (inFlight.current || (!confirmed && !isReplay)) {
+      return;
+    }
+
+    inFlight.current = true;
+    setCreating(true);
+    setError('');
+
+    try {
+      await createTrackedJourney();
+      navigate('/active', { replace: true });
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'Unable to start monitoring. Please try again.',
+      );
+    } finally {
+      inFlight.current = false;
+      setCreating(false);
+    }
+  }
+
+  if (!selectedSearchCandidate || !selectedCreationMode) {
+    return (
+      <main className="js-page">
+        <section className="js-card js-empty">
+          <ShieldCheck size={36} />
+
+          <h1>Choose a journey first</h1>
+
+          <p>
+            Select a connecting journey or enter your booked trains
+            before starting connection monitoring.
+          </p>
+
+          <button
+            className="js-primary"
+            onClick={() => navigate('/plan')}
+          >
+            Plan a journey <ArrowRight size={18} />
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  const [first, second] = selectedSearchCandidate.legs;
+
+  const transferSeconds = (
+    Date.parse(second.scheduled_departure)
+    - Date.parse(first.scheduled_arrival)
+  ) / 1000;
 
   return (
-    <div className="fm-page">
-      <div className="fm-header">
+    <main className="js-page" id="setup-top">
+      <header className="js-header">
+        <button
+          type="button"
+          className="js-back"
+          aria-label="Back to journey selection"
+          disabled={creating}
+          onClick={() => navigate(-1)}
+        >
+          <ArrowLeft size={21} />
+        </button>
+
         <div>
-          <span className="fm-header__eyebrow">Journey Setup · Personalized Transfer Model</span>
-          <h1>Configure mobility, luggage & coaches</h1>
-          <p>
-            FogMode estimates transfer time for <b>you</b> — not a generic 5-minute assumption. Adjust your coach position and profile to see the real walking requirement at Kalyan Junction.
+          <h1>Journey setup</h1>
+          <p>Prepare for your connection</p>
+        </div>
+      </header>
+
+      <section className="js-card js-summary">
+        <div className="js-row">
+          <small>Your selected connection</small>
+
+          {isReplay && (
+            <span className="js-demo-badge">
+              Simulated journey
+            </span>
+          )}
+        </div>
+
+        <h2>
+          {stationName(first.from_station)}
+          <ArrowRight size={19} />
+          {stationName(second.to_station)}
+        </h2>
+
+        <p className="js-subtitle">
+          Via {stationName(
+            selectedSearchCandidate.connection_station
+          )}
+        </p>
+
+        <div className="js-train">
+          <span className="js-train-icon">
+            <TrainFront size={21} />
+          </span>
+
+          <div>
+            <strong>Train {first.train_number}</strong>
+
+            <small>
+              {stationName(first.from_station)}
+              {' → '}
+              {stationName(first.to_station)}
+            </small>
+
+            <small>
+              Departs {formatIst(first.scheduled_departure)}
+            </small>
+
+            <small>
+              Arrives {formatIst(first.scheduled_arrival)}
+            </small>
+          </div>
+        </div>
+
+        <div className="js-transfer">
+          <Footprints size={22} />
+
+          <div>
+            <strong>
+              {formatSeconds(transferSeconds)} connection
+            </strong>
+
+            <small>
+              Change trains at{' '}
+              {stationName(
+                selectedSearchCandidate.connection_station
+              )}
+            </small>
+          </div>
+        </div>
+
+        <div className="js-train">
+          <span className="js-train-icon">
+            <TrainFront size={21} />
+          </span>
+
+          <div>
+            <strong>Train {second.train_number}</strong>
+
+            <small>
+              {stationName(second.from_station)}
+              {' → '}
+              {stationName(second.to_station)}
+            </small>
+
+            <small>
+              Departs {formatIst(second.scheduled_departure)}
+            </small>
+
+            <small>
+              Arrives {formatIst(second.scheduled_arrival)}
+            </small>
+          </div>
+        </div>
+
+        <p className="js-note">
+          <Info size={15} />
+          {isReplay
+            ? 'This itinerary uses simulated railway evidence.'
+            : 'Monitoring will reassess this connection using your selected travel preferences.'}
+        </p>
+      </section>
+
+{isReplay && (
+        <div className="js-replay-notice">
+          <Info size={18} />
+          This demonstration uses fixed passenger preferences
+          for a reproducible scenario.
+        </div>
+      )}
+
+      <form className="js-form" onSubmit={startMonitoring}>
+        <PassengerPreferenceSummary profile={profile} />
+
+        <fieldset
+          className="js-card js-fieldset"
+          disabled={creating || isReplay}
+        >
+          <h3>Coach details</h3>
+
+          <p className="js-subtitle">
+            Optional. Helps personalize navigation where coach
+            position information is available.
           </p>
-        </div>
-        <span className="fm-pill" style={{ background: risk.bg, color: risk.color }}>
-          <span className="fm-dot" /> Live estimate: {formatDuration(transfer.guidedTotalSec)} required
-        </span>
-      </div>
 
-      <div className="fm-split-main">
-        <div style={{ display: 'grid', gap: 16 }}>
-          {/* Mobility */}
-          <div className="fm-card">
-            <h3 className="fm-card__title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Accessibility size={17} color="#145746" /> Mobility & Walking Pace
-            </h3>
-            <p className="fm-card__sub" style={{ marginBottom: 12 }}>Wheelchair automatically excludes staircases before routing.</p>
-            <div className="fm-grid-3">
-              {mobilityOpts.map((opt) => {
-                const active = profile.mobility === opt.key;
-                return (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => setProfile({ ...profile, mobility: opt.key, avoidStairs: opt.key === 'WHEELCHAIR' ? true : profile.avoidStairs })}
-                    style={{
-                      textAlign: 'left', padding: '13px 14px', borderRadius: 11, cursor: 'pointer',
-                      border: `1.5px solid ${active ? '#145746' : '#dfe3dc'}`,
-                      background: active ? '#e9f3ee' : '#fffefa',
-                    }}
-                  >
-                    <strong style={{ display: 'block', fontSize: 13, color: active ? '#0a2f25' : 'var(--ink)' }}>{opt.label}</strong>
-                    <span style={{ display: 'block', fontSize: 11.5, color: 'var(--muted)', marginTop: 3 }}>{opt.desc}</span>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="js-coach-grid">
+            <label>
+              First train
+              <input
+                value={inboundCoach}
+                placeholder="e.g. B2"
+                maxLength={16}
+                onChange={event =>
+                  setInboundCoach(
+                    event.target.value.toUpperCase()
+                  )
+                }
+              />
+            </label>
+
+            <label>
+              Second train
+              <input
+                value={outboundCoach}
+                placeholder="e.g. S4"
+                maxLength={16}
+                onChange={event =>
+                  setOutboundCoach(
+                    event.target.value.toUpperCase()
+                  )
+                }
+              />
+            </label>
           </div>
 
-          {/* Luggage & Familiarity */}
-          <div className="fm-grid-2">
-            <div className="fm-card">
-              <h3 className="fm-card__title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Briefcase size={16} color="#145746" /> Luggage Load
-              </h3>
-              <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
-                {luggageOpts.map((opt) => {
-                  const active = profile.luggage === opt.key;
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      onClick={() => setProfile({ ...profile, luggage: opt.key })}
-                      style={{
-                        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                        padding: '10px 13px', borderRadius: 10, cursor: 'pointer', textAlign: 'left',
-                        border: `1.5px solid ${active ? '#145746' : '#dfe3dc'}`,
-                        background: active ? '#e9f3ee' : '#fffefa',
-                      }}
-                    >
-                      <strong style={{ fontSize: 12.5 }}>{opt.label}</strong>
-                      <span style={{ fontSize: 11, color: 'var(--muted)' }}>{opt.desc}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+          <small className="js-muted">
+            Leave these empty if your coach details are unknown.
+          </small>
+        </fieldset>
 
-            <div className="fm-card">
-              <h3 className="fm-card__title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Compass size={16} color="#145746" /> Station Familiarity & Group
-              </h3>
-              <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
-                {familiarityOpts.map((opt) => {
-                  const active = profile.stationFamiliarity === opt.key;
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      onClick={() => setProfile({ ...profile, stationFamiliarity: opt.key })}
-                      style={{
-                        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                        padding: '10px 13px', borderRadius: 10, cursor: 'pointer', textAlign: 'left',
-                        border: `1.5px solid ${active ? '#145746' : '#dfe3dc'}`,
-                        background: active ? '#e9f3ee' : '#fffefa',
-                      }}
-                    >
-                      <strong style={{ fontSize: 12.5 }}>{opt.label}</strong>
-                      <span style={{ fontSize: 11, color: 'var(--muted)' }}>{opt.desc}</span>
-                    </button>
-                  );
-                })}
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 13px', borderRadius: 10, background: '#f4f5f0', border: '1px solid var(--line)', fontSize: 12.5 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 600 }}>
-                    <Users size={14} color="#145746" /> Party size
-                  </span>
-                  <select
-                    value={profile.partySize}
-                    onChange={(e) => setProfile({ ...profile, partySize: Number(e.target.value) })}
-                    style={{ border: '1px solid #cbd3cc', borderRadius: 6, padding: '3px 8px', background: '#fff', fontWeight: 700 }}
-                  >
-                    {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} {n === 1 ? 'traveller' : 'travellers'}</option>)}
-                  </select>
-                </label>
-              </div>
-            </div>
+        {!isReplay && (
+          <label className="js-card js-confirm">
+            <input
+              type="checkbox"
+              required
+              checked={confirmed}
+              disabled={creating}
+              onChange={event =>
+                setConfirmed(event.target.checked)
+              }
+            />
+
+            <span>
+              <strong>Confirm journey details</strong>
+              <small>
+                I have checked these trains and intend to travel
+                on this connection.
+              </small>
+            </span>
+          </label>
+        )}
+
+        {error && (
+          <div className="js-error" role="alert">
+            <strong>Unable to start monitoring</strong>
+            <p>{error}</p>
           </div>
+        )}
 
-          {/* Interactive Coach Position Strips (RailRadar / m-Indicator inspired) */}
-          <div className="fm-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-              <h3 className="fm-card__title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <MapPin size={16} color="#145746" /> Alight Coach — {candidate.inbound.trainNumber} (PF {inboundPlatform})
-              </h3>
-              <select value={inboundPlatform} onChange={(e) => setInboundPlatform(e.target.value)} style={{ border: '1px solid #cfd6d0', borderRadius: 7, padding: '5px 10px', fontSize: 12, fontWeight: 600 }}>
-                <option value="1A">Platform 1 / 1A</option>
-                <option value="2">Platform 2 / 3</option>
-                <option value="4">Platform 4 / 5</option>
-                <option value="7">Platform 6 / 7</option>
-              </select>
-            </div>
-            <div className="coach-strip">
-              {KYN_COACHES.slice(0, 12).map((c) => (
-                <button
-                  key={c.code}
-                  type="button"
-                  className={`coach-chip coach-chip--${c.type.toLowerCase()}${inboundCoach === c.code ? ' coach-chip--active' : ''}`}
-                  onClick={() => setInboundCoach(c.code)}
-                >
-                  {c.code}
-                  <span>{c.positionMeters}m</span>
-                </button>
-              ))}
-            </div>
+        <button
+          type="submit"
+          className="js-primary"
+          disabled={creating || (!confirmed && !isReplay)}
+        >
+          <ShieldCheck size={22} />
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, margin: '18px 0 10px' }}>
-              <h3 className="fm-card__title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <MapPin size={16} color="#224472" /> Boarding Coach — {candidate.outbound.trainNumber} (PF {outboundPlatform})
-              </h3>
-              <select value={outboundPlatform} onChange={(e) => setOutboundPlatform(e.target.value)} style={{ border: '1px solid #cfd6d0', borderRadius: 7, padding: '5px 10px', fontSize: 12, fontWeight: 600 }}>
-                <option value="1A">Platform 1 / 1A</option>
-                <option value="2">Platform 2 / 3</option>
-                <option value="4">Platform 4 / 5</option>
-                <option value="7">Platform 6 / 7</option>
-              </select>
-            </div>
-            <div className="coach-strip">
-              {KYN_COACHES.slice(0, 12).map((c) => (
-                <button
-                  key={c.code}
-                  type="button"
-                  className={`coach-chip coach-chip--${c.type.toLowerCase()}${outboundCoach === c.code ? ' coach-chip--active' : ''}`}
-                  onClick={() => setOutboundCoach(c.code)}
-                >
-                  {c.code}
-                  <span>{c.positionMeters}m</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+          {creating
+            ? 'Starting journey monitoring…'
+            : 'Start protecting my journey'}
+        </button>
 
-        {/* Live Transfer Calculation Summary */}
-        <aside style={{ display: 'grid', gap: 14 }}>
-          <div className="fm-card fm-card--dark">
-            <span className="fm-header__eyebrow" style={{ color: '#e2c580' }}>Personalized Assessment Preview</span>
-            <div style={{ fontSize: 34, fontWeight: 800, marginTop: 8, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums' }}>
-              {formatDuration(transfer.guidedTotalSec)}
-            </div>
-            <p className="fm-card__sub" style={{ marginTop: 4 }}>
-              Estimated guided transfer from PF {inboundPlatform} ({inboundCoach}) to PF {outboundPlatform} ({outboundCoach}) via {transfer.fobName}.
-            </p>
-
-            <div style={{ display: 'grid', gap: 9, marginTop: 18, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.12)', fontSize: 12.5 }}>
-              {[
-                ['Safe alighting', formatDuration(transfer.alightSec)],
-                [`Walking ${transfer.walkDistanceM}m`, formatDuration(transfer.walkSec)],
-                [transfer.usesLift ? 'Lift wait & travel' : 'FOB stairs / climb', formatDuration(transfer.bridgeSec)],
-                ['Boarding margin', formatDuration(transfer.boardingSec)],
-                ['Window available', formatDuration(availableSec)],
-              ].map(([k, v]) => (
-                <div key={k} style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'rgba(235,243,238,0.72)' }}>{k}</span>
-                  <strong>{v}</strong>
-                </div>
-              ))}
-            </div>
-
-            <div style={{ marginTop: 16, padding: '11px 13px', borderRadius: 10, background: 'rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 12 }}>Expected buffer</span>
-              <strong style={{ fontSize: 15, color: bufferSec >= 0 ? '#78e3a8' : '#ff9885' }}>{formatDuration(bufferSec)}</strong>
-            </div>
-
-            <div style={{ display: 'grid', gap: 8, marginTop: 18 }}>
-              {createError && <p role="alert" style={{ color: '#a82c2c', fontSize: 12 }}>{createError}</p>}
-              <button type="button" className="button" style={{ background: '#d4b472', color: '#0a2f25', width: '100%' }} disabled={creating} onClick={async () => {
-                setCreating(true);
-                setCreateError('');
-                try { await createTrackedJourney(); navigate('/active'); }
-                catch (error) { setCreateError(error instanceof Error ? error.message : 'Could not start monitoring.'); }
-                finally { setCreating(false); }
-              }}>
-                {creating ? 'Starting monitoring…' : 'Start Active Monitoring'} <ArrowRight size={15} />
-              </button>
-              <button type="button" className="button" style={{ background: 'rgba(255,255,255,0.1)', color: '#fff', width: '100%' }} onClick={() => navigate('/stations')}>
-                Preview Route in 3D Station
-              </button>
-            </div>
-          </div>
-        </aside>
-      </div>
-    </div>
+        <p className="js-footer-note">
+          {isReplay
+            ? 'Simulated railway monitoring.'
+            : 'Monitoring uses available railway evidence. Live running and service operation are not guaranteed.'}
+        </p>
+      </form>
+    </main>
   );
 }

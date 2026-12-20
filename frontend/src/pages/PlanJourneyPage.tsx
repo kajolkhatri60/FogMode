@@ -1,289 +1,1019 @@
-import { FormEvent, useState } from 'react';
-import { ArrowRight, CalendarDays, Clock3, MapPin, Search, ShieldCheck, SlidersHorizontal, TrainFront } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import {
+  ArrowLeft, ArrowRight, CalendarDays, ChevronRight,
+  Footprints, Info, Route, ShieldCheck, TrainFront,
+} from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { JourneyCandidate, addMinutesHHMM, classifyRisk, formatDuration } from '../data/fogmodeData';
-import { mapSearchCandidate, useJourney } from '../context/JourneyContext';
-import { searchJourneys, searchTrains, ApiError } from '../api/client';
 
-export function PlanJourneyPage() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { profile, searchResults, setSearchResults, selectSearchCandidate, createTrackedJourney } = useJourney();
-  const [from, setFrom] = useState(() => (location.state as { from?: string } | null)?.from || 'AAA');
-  const [to, setTo] = useState(() => (location.state as { to?: string } | null)?.to || 'BBB');
-  const [interchange, setInterchange] = useState('KYN');
-  const [date, setDate] = useState(() => (location.state as { date?: string } | null)?.date || '2026-12-17');
-  const [filterMode, setFilterMode] = useState<'all' | 'safe' | 'accessible'>('all');
-  const [searchNotice, setSearchNotice] = useState('');
-  const [searchError, setSearchError] = useState('');
-  const [searching, setSearching] = useState(false);
-  const [trainItems, setTrainItems] = useState<Array<Record<string, unknown>> | null>(null);
-  const [trainError, setTrainError] = useState('');
-  const [searchingTrains, setSearchingTrains] = useState(false);
+import {
+  searchBookedJourney,
+  searchJourneys,
+  searchTrains,
+} from '../api/client';
 
-  const loadDemoRoute = () => {
-    setFrom('AAA');
-    setTo('BBB');
-    setInterchange('KYN');
-    setDate('2026-12-17');
-    setSearchResults([]);
-    setSearchNotice('Verified synthetic demo loaded. Select Find connections to query AWS.');
-    setSearchError('');
-  };
+import type {
+  JourneyLeg,
+  JourneySearchCandidate,
+  JourneySearchResponse,
+  TrainSearchResponse,
+} from '../api/types';
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setSearching(true);
-    setSearchError('');
-    setSearchNotice('');
-    try {
-      const result = await searchJourneys({
-        from, to, date,
-        profile: {
-          mobility: profile.mobility,
-          luggage: profile.luggage,
-          station_familiarity: profile.stationFamiliarity,
-          party_size: profile.partySize,
-          avoid_stairs: profile.avoidStairs,
-        },
-      });
-      setSearchResults(result.items);
-      setSearchNotice(result.disclaimer ?? `${result.items.length} backend connections returned. Data mode: ${result.data_mode}.`);
-    } catch (error) {
-      setSearchResults([]);
-      setSearchError(error instanceof ApiError ? error.message : 'Could not reach the FogMode API. Check the API URL and your connection.');
-    } finally {
-      setSearching(false);
-    }
-  };
+import { GuidedDemoButton } from '../components/home/GuidedDemoButton';
+import { StationField } from '../components/home/StationField';
+import { useJourney } from '../context/JourneyContext';
+import { formatIst, formatSeconds, todayIst, tomorrowIst } from '../utils/format';
+import { loadStations, resolveStation } from '../utils/stations';
+import { PassengerPreferences } from '../components/PassengerPreferences';
+import './planJourney.css';
 
-  const handleTrainSearch = async () => {
-    setSearchingTrains(true);
-    setTrainError('');
-    try {
-      const result = await searchTrains({ from, to, date });
-      setTrainItems(result.items);
-      if (result.disclaimer) setTrainError(result.disclaimer);
-    } catch (error) {
-      setTrainItems([]);
-      setTrainError(error instanceof ApiError ? error.message : 'Could not search trains through AWS.');
-    } finally {
-      setSearchingTrains(false);
-    }
-  };
+type Kind = 'connections' | 'direct';
+type Screen = 'choose' | 'results' | 'booked';
 
-  const [creating, setCreating] = useState(false);
-  const selectCandidate = async (cand: JourneyCandidate, goSetup: boolean) => {
-    const selected = searchResults.find((item) => `${item.legs[0].train_number}-${item.legs[1].train_number}-${item.legs[0].origin_start_date}` === cand.id);
-    if (selected) selectSearchCandidate(selected);
-    if (goSetup) {
-      navigate('/setup');
-      return;
-    }
-    setCreating(true);
-    setSearchError('');
-    try {
-      await createTrackedJourney(selected);
-      navigate('/active');
-    } catch (error) {
-      setSearchError(error instanceof Error ? error.message : 'Could not start journey monitoring.');
-    } finally {
-      setCreating(false);
-    }
-  };
+type SearchResult =
+  | { kind: 'connections'; response: JourneySearchResponse }
+  | { kind: 'direct'; response: TrainSearchResponse };
 
-  const visible = searchResults.map(mapSearchCandidate).filter((c) => {
-    if (filterMode === 'all') return true;
-    const [ih, im] = c.inbound.expectedArrival.split(':').map(Number);
-    const [oh, om] = c.outbound.expectedDeparture.split(':').map(Number);
-    const avail = (oh * 60 + om - (ih * 60 + im)) * 60;
-    const buf = avail - (profile.avoidStairs ? c.accessibleTransferSec : c.guidedTransferSec);
-    if (filterMode === 'safe') return buf > 300;
-    return c.tags.some((t) => t.toLowerCase().includes('step') || t.toLowerCase().includes('same island'));
-  });
+type Names = Record<string, string>;
 
+function stationName(names: Names, code: string) {
+  const name = names[code] || code;
+  return name.toLowerCase().replace(
+    /\b[a-z]/g,
+    letter => letter.toUpperCase(),
+  );
+}
+
+function clock(value: string) {
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(value));
+}
+
+function travelDate(value: string) {
+  if (!value) return 'Select date';
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(`${value}T12:00:00+05:30`));
+}
+
+function duration(start: string, end: string) {
+  const minutes = Math.max(
+    0,
+    Math.round((Date.parse(end) - Date.parse(start)) / 60000),
+  );
+  const hours = Math.floor(minutes / 60);
+  return `${hours ? `${hours}h ` : ''}${minutes % 60}m`;
+}
+
+function legKey(leg: JourneyLeg) {
+  return [
+    leg.train_number, leg.origin_start_date,
+    leg.from_stop_sequence, leg.to_stop_sequence,
+  ].join(':');
+}
+
+function LegTimeline({
+  leg, names,
+}: {
+  leg: JourneyLeg;
+  names: Names;
+}) {
   return (
-    <div className="fm-page">
-      <div className="fm-header">
+    <div className="pj-leg">
+      <div className="pj-leg-title">
+        <TrainFront size={17} />
+        <strong>Train {leg.train_number}</strong>
+        <small>{duration(leg.scheduled_departure, leg.scheduled_arrival)}</small>
+      </div>
+
+      <div className="pj-stop">
+        <div className="pj-stop-time">
+          <strong>{clock(leg.scheduled_departure)}</strong>
+          <small>{formatIst(leg.scheduled_departure)}</small>
+        </div>
         <div>
-          <span className="fm-header__eyebrow">Smart Journey Search · Time-Dependent Join</span>
-          <h1>Find safer two-train connections</h1>
-          <p>
-            Compare inbound delay risk, platform transfer buffers at Kalyan Junction, and onward arrival before you commit to a connection.
-          </p>
+          <strong>{stationName(names, leg.from_station)}</strong>
+          <small>{leg.from_station} · Departure</small>
         </div>
-        <span className="fm-pill fm-pill--replay"><span className="fm-dot" /> BACKEND · Replay timetable</span>
       </div>
 
-      {/* IRCTC / RailRadar inspired search bar */}
-      <form className="fm-card" onSubmit={handleSubmit} style={{ marginBottom: 20 }}>
-        <div className="journey-search__form">
-          <label className="search-field">
-            <span>From</span>
-            <div><MapPin size={16} /><input value={from} onChange={(e) => setFrom(e.target.value.toUpperCase())} placeholder="Station code (e.g. AAA)" required /></div>
-          </label>
-          <span className="search-field__swap" aria-hidden="true"><ArrowRight size={16} /></span>
-          <label className="search-field">
-            <span>To</span>
-            <div><MapPin size={16} /><input value={to} onChange={(e) => setTo(e.target.value.toUpperCase())} placeholder="Station code (e.g. BBB)" required /></div>
-          </label>
-          <label className="search-field search-field--interchange">
-            <span>Interchange Hub</span>
-            <div>
-              <select value={interchange} onChange={(e) => setInterchange(e.target.value)}>
-                <option value="KYN">Kalyan Jn (KYN) — 3D Ready</option>
-                <option value="CNB">Kanpur Central (CNB)</option>
-                <option value="BCT">Mumbai Central (BCT)</option>
-              </select>
-            </div>
-          </label>
-          <label className="search-field search-field--date">
-            <span>Travel Date</span>
-            <div><CalendarDays size={16} /><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
-          </label>
-          <button type="submit" className="button button--primary journey-search__submit" disabled={searching}>
-            <Search size={15} /> {searching ? 'Searching…' : 'Find connections'}
-          </button>
+      <div className="pj-stop">
+        <div className="pj-stop-time">
+          <strong>{clock(leg.scheduled_arrival)}</strong>
+          <small>{formatIst(leg.scheduled_arrival)}</small>
         </div>
-        {searchNotice && <p className="journey-search__message" role="status">{searchNotice}</p>}
-        {searchError && <p className="journey-search__message" role="alert">{searchError}</p>}
-        <button type="button" className="button button--outline" style={{ minHeight: 34, marginTop: 10, fontSize: 11.5 }} onClick={loadDemoRoute}>
-          Load verified demo route (AAA → BBB)
-        </button>
-        <button type="button" className="button button--outline" style={{ minHeight: 34, marginTop: 10, marginLeft: 8, fontSize: 11.5 }} disabled={searchingTrains} onClick={() => void handleTrainSearch()}>
-          {searchingTrains ? 'Searching trains…' : 'Search individual trains'}
-        </button>
-      </form>
-
-      {trainItems && <section className="fm-card" style={{ marginBottom: 18 }}>
-        <h2 className="fm-card__title">Individual train search · Replay</h2>
-        {trainError && <p style={{ fontSize: 12.5 }}>{trainError}</p>}
-        {trainItems.length === 0 ? <p>No train legs matched these station codes and date.</p> : <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
-          {trainItems.map((item, index) => <div key={`${String(item.train_number)}-${index}`} style={{ borderTop: '1px solid var(--line)', paddingTop: 8, fontSize: 12.5 }}>
-            <b>Train {String(item.train_number)}</b> · {String(item.from_station)} → {String(item.to_station)} · {String(item.scheduled_departure)} – {String(item.scheduled_arrival)}
-          </div>)}
-        </div>}
-      </section>}
-
-      {/* Filter pills */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
-        <div className="fm-tabs" role="tablist" aria-label="Filter candidates">
-          {([
-            ['all', `All routes (${searchResults.length})`],
-            ['safe', 'Safest buffer'],
-            ['accessible', 'Same island / step-free'],
-          ] as const).map(([key, label]) => (
-            <button key={key} type="button" role="tab" aria-selected={filterMode === key} className={`fm-tab${filterMode === key ? ' fm-tab--active' : ''}`} onClick={() => setFilterMode(key)}>
-              {label}
-            </button>
-          ))}
+        <div>
+          <strong>{stationName(names, leg.to_station)}</strong>
+          <small>{leg.to_station} · Arrival</small>
         </div>
-        <button type="button" className="button button--outline" style={{ minHeight: 38, fontSize: 12.5 }} onClick={() => navigate('/setup')}>
-          <SlidersHorizontal size={14} /> Edit passenger profile
-        </button>
-      </div>
-
-      {/* Ranked connection cards */}
-      <div style={{ display: 'grid', gap: 15 }}>
-        {!searching && searchResults.length === 0 && (
-          <div className="fm-card" role="status">Enter station codes and a date, then select <b>Find connections</b>. The verified AWS demo uses AAA → KYN → BBB on 17 Dec 2026 and is synthetic replay data.</div>
-        )}
-        {visible.map((cand) => {
-          const backendItem = searchResults.find((item) => `${item.legs[0].train_number}-${item.legs[1].train_number}-${item.legs[0].origin_start_date}` === cand.id);
-          const backendAssessment = backendItem?.assessment;
-          const [ih, im] = cand.inbound.expectedArrival.split(':').map(Number);
-          const [oh, om] = cand.outbound.expectedDeparture.split(':').map(Number);
-          const availableSec = (oh * 60 + om - (ih * 60 + im)) * 60;
-          const reqSec = profile.avoidStairs ? cand.accessibleTransferSec : cand.guidedTransferSec;
-          const bufSec = availableSec - reqSec;
-          const risk = classifyRisk(bufSec);
-          const latestArr = addMinutesHHMM(cand.outbound.expectedDeparture, -Math.round(reqSec / 60));
-
-          return (
-            <article key={cand.id} className="fm-card" style={{ display: 'grid', gap: 14 }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-                  <span className="fm-pill" style={{ background: risk.bg, color: risk.color }}>
-                    <span className="fm-dot" /> {backendAssessment?.risk_level ?? 'UNKNOWN'}
-                  </span>
-                  <span className={`fm-pill ${cand.dataMode === 'REPLAY' ? 'fm-pill--replay' : 'fm-pill--timetable'}`}>
-                    {cand.dataMode}
-                  </span>
-                  {cand.tags.map((t) => (
-                    <span key={t} style={{ fontSize: 11, fontWeight: 600, color: '#4c5c55', padding: '3px 9px', borderRadius: 999, background: '#f0f2ec' }}>
-                      {t}
-                    </span>
-                  ))}
-                </div>
-                <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>
-                  Ticket availability: <strong style={{ color: '#2b3c35' }}>Verify on IRCTC</strong>
-                </span>
-              </div>
-
-              {/* Two-leg horizontal train timeline */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, alignItems: 'center' }}>
-                <div style={{ padding: '12px 14px', borderRadius: 11, background: '#f6f7f2', border: '1px solid var(--line)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, marginBottom: 4 }}>
-                    <strong style={{ color: '#145746' }}><TrainFront size={13} style={{ display: 'inline', verticalAlign: -2, marginRight: 5 }} />{cand.inbound.trainNumber} · {cand.inbound.trainName}</strong>
-                    <span style={{ fontSize: 10.5, fontWeight: 700, color: cand.inbound.delayMinutes > 15 ? '#b44816' : '#145c46' }}>
-                      {cand.inbound.delayMinutes > 0 ? `+${cand.inbound.delayMinutes}m` : 'On time'}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
-                    <span>{cand.inbound.fromStation} {cand.inbound.expectedDeparture}</span>
-                    <span style={{ color: '#94a09a' }}>→</span>
-                    <span>{cand.connectionStation} {cand.inbound.expectedArrival}</span>
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 3 }}>
-                    Sched {cand.inbound.scheduledArrival} · Est. PF <b>{cand.inbound.platform}</b> · Coach <b>{cand.inbound.coach}</b>
-                  </div>
-                </div>
-
-                <div style={{ textAlign: 'center', padding: '10px 12px', borderRadius: 11, border: '1px dashed #c8d2cb', background: '#fffefa' }}>
-                  <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--muted)' }}>
-                    Transfer at {cand.connectionStation}
-                  </div>
-                  <div style={{ fontSize: 20, fontWeight: 800, color: risk.color, marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>
-                    {backendAssessment?.buffer_seconds == null ? 'Unknown' : formatDuration(backendAssessment.buffer_seconds)} buffer
-                  </div>
-                  <div style={{ fontSize: 11, color: '#55645d', marginTop: 2 }}>
-                    {backendAssessment?.available_seconds == null ? 'Available window unknown' : `${formatDuration(backendAssessment.available_seconds)} window`} · Transfer {backendAssessment?.transfer.estimate_seconds == null ? 'unknown' : formatDuration(backendAssessment.transfer.estimate_seconds)} · Latest arr {backendAssessment?.latest_feasible_arrival ?? latestArr}
-                  </div>
-                </div>
-
-                <div style={{ padding: '12px 14px', borderRadius: 11, background: '#f2f5f9', border: '1px solid #d7e0ea' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, marginBottom: 4 }}>
-                    <strong style={{ color: '#224472' }}><TrainFront size={13} style={{ display: 'inline', verticalAlign: -2, marginRight: 5 }} />{cand.outbound.trainNumber} · {cand.outbound.trainName}</strong>
-                    <span style={{ fontSize: 10.5, fontWeight: 700, color: '#224472' }}>{cand.outbound.status}</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
-                    <span>{cand.connectionStation} {cand.outbound.expectedDeparture}</span>
-                    <span style={{ color: '#94a09a' }}>→</span>
-                    <span>{cand.outbound.toStation} {cand.outbound.expectedArrival}</span>
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 3 }}>
-                    Est. PF <b>{cand.outbound.platform}</b> · Coach <b>{cand.outbound.coach}</b> · Arrives {cand.destinationArrival}
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingTop: 4, borderTop: '1px solid #eff1ec' }}>
-                <span style={{ fontSize: 11.5, color: 'var(--muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <Clock3 size={13} /> Provenance: {cand.inbound.provenance} inbound · {cand.outbound.provenance} outbound
-                </span>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  <button type="button" className="button button--outline" style={{ minHeight: 38, fontSize: 12.5 }} onClick={() => selectCandidate(cand, true)}>
-                    Customize profile
-                  </button>
-                  <button type="button" className="button button--primary" style={{ minHeight: 38, fontSize: 12.5 }} disabled={creating} onClick={() => void selectCandidate(cand, false)}>
-                    <ShieldCheck size={14} /> {creating ? 'Starting…' : 'Track connection'} <ArrowRight size={14} />
-                  </button>
-                </div>
-              </div>
-            </article>
-          );
-        })}
       </div>
     </div>
+  );
+}
+
+function ConnectionCard({
+  item, names, onSelect,
+}: {
+  item: JourneySearchCandidate;
+  names: Names;
+  onSelect: () => void;
+}) {
+  const first = item.legs[0];
+  const last = item.legs[1];
+  const a = item.assessment;
+
+  const { profile: recommendationProfile } = useJourney();
+
+  const available = a.available_seconds;
+  const minimum = a.transfer.min_seconds;
+  const maximum = a.transfer.max_seconds;
+
+  const needsStepFree =
+    recommendationProfile.avoidStairs
+    || recommendationProfile.mobility === 'WHEELCHAIR';
+
+  let scheduledLabel = 'Transfer unverified';
+  let scheduledColor = 'unknown';
+
+  if (
+    available != null
+    && minimum != null
+    && maximum != null
+  ) {
+    if (available < minimum) {
+      scheduledLabel = 'Likely insufficient time';
+      scheduledColor = 'high_risk';
+    } else if (
+      needsStepFree
+      || a.risk_level === 'UNKNOWN'
+      || a.evidence_quality === 'INSUFFICIENT'
+      || a.transfer.basis === 'UNKNOWN'
+    ) {
+      scheduledLabel = 'Transfer unverified';
+      scheduledColor = 'unknown';
+    } else if (
+      available - maximum >= 600
+      && a.risk_level !== 'HIGH_RISK'
+      && a.risk_level !== 'LIKELY_INFEASIBLE'
+    ) {
+      scheduledLabel = 'Comfortable scheduled transfer';
+      scheduledColor = 'normal';
+    } else {
+      scheduledLabel = 'Tight scheduled transfer';
+      scheduledColor = 'caution';
+    }
+  }
+
+
+  const riskLabels: Record<string, string> = {
+    NORMAL: 'Feasible',
+    CAUTION: 'Caution',
+    HIGH_RISK: 'High risk',
+    LIKELY_INFEASIBLE: 'Likely infeasible',
+    UNKNOWN: 'Uncertain',
+  };
+
+  return (
+    <article className="pj-card pj-result">
+      <div className="pj-row">
+        <span
+          className={`pj-risk pj-risk-${scheduledColor}`}
+          title={`Backend assessment: ${riskLabels[a.risk_level]}`}
+        >
+          {scheduledLabel}
+        </span>
+        <small>
+          {duration(first.scheduled_departure, last.scheduled_arrival)}
+          {' · 1 change'}
+        </small>
+      </div>
+
+      <p className="pj-muted" style={{ margin: 0 }}>
+          Timetable only · Live running unconfirmed
+        </p>
+
+        <div className="pj-overview">
+        <div>
+          <strong>{clock(first.scheduled_departure)}</strong>
+          <span>{stationName(names, first.from_station)}</span>
+          <small>{first.from_station}</small>
+        </div>
+        <div className="pj-overview-middle">
+          <span className="pj-rail-line"><i /></span>
+          <small>via {stationName(names, item.connection_station)}</small>
+        </div>
+        <div className="pj-align-right">
+          <strong>{clock(last.scheduled_arrival)}</strong>
+          <span>{stationName(names, last.to_station)}</span>
+          <small>{last.to_station}</small>
+        </div>
+      </div>
+
+      <div className="pj-train-pair">
+        <TrainFront size={16} />
+        <strong>Train {first.train_number}</strong>
+        <ArrowRight size={15} />
+        <strong>Train {last.train_number}</strong>
+      </div>
+
+      <div className="pj-transfer">
+        <Footprints size={21} />
+        <div>
+          <strong>
+            {formatSeconds(a.available_seconds)} transfer at{' '}
+            {stationName(names, item.connection_station)}
+          </strong>
+          <small>
+            Estimated total transfer time: {formatSeconds(a.transfer.estimate_seconds)}
+          </small>
+          <small>
+            Estimated buffer: {formatSeconds(a.buffer_seconds)}
+          </small>
+        </div>
+      </div>
+
+      <details className="pj-timeline-details">
+        <summary>View complete journey timeline</summary>
+        <LegTimeline leg={first} names={names} />
+        <LegTimeline leg={last} names={names} />
+      </details>
+
+      <details className="pj-explanation">
+        <summary>Why this connection assessment?</summary>
+        <dl className="pj-facts">
+          <dt>Available time</dt>
+          <dd>{formatSeconds(a.available_seconds)}</dd>
+          <dt>Transfer estimate</dt>
+          <dd>{formatSeconds(a.transfer.estimate_seconds)}</dd>
+          <dt>Estimated buffer</dt>
+          <dd>{formatSeconds(a.buffer_seconds)}</dd>
+          <dt>Evidence quality</dt>
+          <dd>{a.evidence_quality.toLowerCase()}</dd>
+        </dl>
+        <ul>
+          {a.reasons.map((reason, index) => (
+            <li key={`${reason.code}-${index}`}>{reason.message}</li>
+          ))}
+        </ul>
+      </details>
+
+      <button className="pj-primary" onClick={onSelect}>
+        Select this journey <ArrowRight size={18} />
+      </button>
+    </article>
+  );
+}
+
+function DirectCard({
+  leg, names,
+}: {
+  leg: JourneyLeg;
+  names: Names;
+}) {
+  return (
+    <article className="pj-card pj-result">
+      <div className="pj-row">
+        <strong>Train {leg.train_number}</strong>
+        <span className="pj-neutral">Direct</span>
+      </div>
+
+      <div className="pj-overview">
+        <div>
+          <strong>{clock(leg.scheduled_departure)}</strong>
+          <span>{stationName(names, leg.from_station)}</span>
+          <small>{leg.from_station}</small>
+        </div>
+        <div className="pj-overview-middle">
+          <small>{duration(leg.scheduled_departure, leg.scheduled_arrival)}</small>
+          <span className="pj-rail-line"><i /></span>
+          <small>No change</small>
+        </div>
+        <div className="pj-align-right">
+          <strong>{clock(leg.scheduled_arrival)}</strong>
+          <span>{stationName(names, leg.to_station)}</span>
+          <small>{leg.to_station}</small>
+        </div>
+      </div>
+
+      <details className="pj-timeline-details">
+        <summary>View journey timeline</summary>
+        <LegTimeline leg={leg} names={names} />
+      </details>
+
+      <small className="pj-muted">
+        No connecting train on this itinerary.
+      </small>
+    </article>
+  );
+}
+
+export function PlanJourneyPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { profile, setProfile, selectSearchCandidate } = useJourney();
+
+  const incoming = location.state as {
+    from?: string;
+    to?: string;
+    date?: string;
+    autoSearch?: boolean;
+    booked?: boolean;
+  } | null;
+
+  const [from, setFrom] = useState(incoming?.from || '');
+  const [to, setTo] = useState(incoming?.to || '');
+  const [date, setDate] = useState(() => {
+    if (incoming?.booked) {
+      return incoming.date || todayIst();
+    }
+
+    const minimum = tomorrowIst();
+
+    return incoming?.date && incoming.date >= minimum
+      ? incoming.date
+      : minimum;
+  });
+
+  const [names, setNames] = useState<Names>({});
+  const [editing, setEditing] = useState(
+    !(incoming?.from && incoming?.to),
+  );
+
+  const [screen, setScreen] = useState<Screen>(
+    incoming?.booked ? 'booked' : 'choose',
+  );
+
+  const [kind, setKind] = useState<Kind>('connections');
+  const [departureAfter, setDepartureAfter] = useState('');
+  const [directPreview, setDirectPreview] =
+    useState<JourneyLeg | null>(null);
+  const [result, setResult] = useState<SearchResult | null>(null);
+  const [bookedResult, setBookedResult] =
+    useState<JourneySearchResponse | null>(null);
+
+  const [interchange, setInterchange] = useState('');
+  const [firstTrain, setFirstTrain] = useState('');
+  const [secondTrain, setSecondTrain] = useState('');
+  const [secondDate, setSecondDate] = useState(
+    incoming?.date || todayIst(),
+  );
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const inFlight = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    loadStations().then(stations => {
+      if (cancelled) return;
+      setNames(Object.fromEntries(
+        stations.map(station => [station.code, station.name]),
+      ));
+    }).catch(() => {
+      // StationField displays catalogue-loading errors.
+    });
+
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    document.getElementById('plan-top')?.scrollIntoView({
+      block: 'start',
+    });
+  }, [screen]);
+
+  function updatePreferences(patch: Partial<typeof profile>) {
+    setProfile({ ...profile, ...patch });
+    setResult(null);
+    setBookedResult(null);
+    setDirectPreview(null);
+  }
+
+  function passengerProfile() {
+    return {
+      mobility: profile.mobility,
+      luggage: profile.luggage,
+      station_familiarity: profile.stationFamiliarity,
+      party_size: profile.partySize,
+      avoid_stairs: profile.avoidStairs,
+    };
+  }
+
+  async function validatedStations() {
+    const origin = await resolveStation(from);
+    const destination = await resolveStation(to);
+
+    if (origin === destination) {
+      throw new Error('Choose different origin and destination stations.');
+    }
+
+    if (!date) {
+      throw new Error('Choose a travel date.');
+    }
+
+    return { origin, destination };
+  }
+
+  async function confirmRoute(event: FormEvent) {
+    event.preventDefault();
+    setError('');
+
+    try {
+      const { origin, destination } = await validatedStations();
+      setFrom(origin);
+      setTo(destination);
+      setSecondDate(date);
+      setEditing(false);
+      setResult(null);
+      setBookedResult(null);
+      setScreen('choose');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Invalid route.');
+    }
+  }
+
+  async function runSearch(next: Kind) {
+    if (!date || date < tomorrowIst()) {
+      setError('Choose a travel date from tomorrow onwards.');
+      return;
+    }
+
+    if (inFlight.current) return;
+
+    inFlight.current = true;
+    setLoading(true);
+    setError('');
+    setResult(null);
+    setDirectPreview(null);
+    setKind(next);
+    setScreen('results');
+
+    try {
+      const { origin, destination } = await validatedStations();
+
+      setFrom(origin);
+      setTo(destination);
+
+      const params = {
+        from: origin,
+        to: destination,
+        date,
+        dataMode: 'CACHED' as const,
+        departureAfter: departureAfter || undefined,
+      };
+
+      if (next === 'connections') {
+        const [response, direct] = await Promise.all([
+          searchJourneys({
+            ...params,
+            profile: passengerProfile(),
+          }),
+          searchTrains(params).catch(() => null),
+        ]);
+
+        setResult({ kind: next, response });
+
+        if (direct?.items.length) {
+          const options = [...direct.items].sort((a, b) =>
+            Date.parse(a.scheduled_arrival)
+            - Date.parse(b.scheduled_arrival)
+          );
+
+          setDirectPreview(options[0]);
+        }
+      } else {
+        const response = await searchTrains(params);
+        setResult({ kind: next, response });
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Search failed.');
+    } finally {
+      inFlight.current = false;
+      setLoading(false);
+    }
+  }
+
+  async function findBookedJourney(event: FormEvent) {
+    event.preventDefault();
+
+    if (inFlight.current) return;
+
+    inFlight.current = true;
+    setLoading(true);
+    setError('');
+    setBookedResult(null);
+
+    try {
+      const { origin, destination } = await validatedStations();
+      const hub = await resolveStation(interchange);
+
+      if (hub === origin || hub === destination) {
+        throw new Error('Choose a different interchange station.');
+      }
+
+      const response = await searchBookedJourney({
+        from: origin,
+        to: destination,
+        connectionStation: hub,
+        date,
+        outboundDate: secondDate,
+        inboundTrain: firstTrain.trim(),
+        outboundTrain: secondTrain.trim(),
+        profile: passengerProfile(),
+      });
+
+      if (response.search_type !== 'BOOKED') {
+        throw new Error(
+          'Exact booked-train lookup requires the updated backend.',
+        );
+      }
+
+      if (response.items.some(item =>
+        item.legs[0].train_number !== firstTrain.trim()
+        || item.legs[1].train_number !== secondTrain.trim()
+        || item.legs[0].from_station !== origin
+        || item.connection_station !== hub
+        || item.legs[1].to_station !== destination
+      )) {
+        throw new Error('Returned itinerary does not match your trains.');
+      }
+
+      setBookedResult(response);
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : 'Unable to verify trains.',
+      );
+    } finally {
+      inFlight.current = false;
+      setLoading(false);
+    }
+  }
+
+  function select(item: JourneySearchCandidate) {
+    selectSearchCandidate(item, 'TIMETABLE');
+    navigate('/setup');
+  }
+
+  function goBack() {
+    setError('');
+    if (screen !== 'choose') {
+      setScreen('choose');
+      setBookedResult(null);
+    } else {
+      navigate('/');
+    }
+  }
+
+  return (
+    <main className="pj-page" id="plan-top">
+      <div className="pj-titlebar">
+        <button
+          className="pj-back"
+          onClick={goBack}
+          disabled={loading}
+          aria-label="Back"
+        >
+          <ArrowLeft size={21} />
+        </button>
+        <h1>
+          {screen === 'booked'
+            ? 'Protect a booked journey'
+            : screen === 'results'
+              ? 'Search results'
+              : 'Plan journey'}
+        </h1>
+      </div>
+
+      {editing && (
+        <p className="fog-coverage-notice">
+          <strong>Available timetable coverage</strong>
+          Search stations from our supported dataset.
+          To explore a tested journey, try Kalyan Junction (KYN)
+          to Pune Junction (PUNE).
+          Individual train services and operating dates may vary.
+        </p>
+)}
+
+      {editing ? (
+        <form className="pj-card pj-form" onSubmit={confirmRoute}>
+          <StationField label="From" value={from} onChange={setFrom} />
+          <StationField label="To" value={to} onChange={setTo} />
+          <label className="pj-field">
+            Travel date
+            <input
+              type="date"
+              min={screen === 'booked' ? undefined : tomorrowIst()}
+              value={date}
+              required
+              onChange={event => setDate(event.target.value)}
+            />
+          </label>
+          <button className="pj-primary" type="submit">
+            Continue <ArrowRight size={18} />
+          </button>
+        </form>
+      ) : (
+        <section className="pj-card pj-route-summary">
+          <div className="pj-route">
+            <div>
+              <small>From</small>
+              <strong>{stationName(names, from)}</strong>
+              <small>{from}</small>
+            </div>
+            <ArrowRight size={20} />
+            <div className="pj-align-right">
+              <small>To</small>
+              <strong>{stationName(names, to)}</strong>
+              <small>{to}</small>
+            </div>
+          </div>
+
+          <div className="pj-route-footer">
+            <span><CalendarDays size={17} /> {travelDate(date)}</span>
+            <button
+              className="pj-link"
+              disabled={loading}
+              onClick={() => {
+                setEditing(true);
+                setScreen('choose');
+                setError('');
+              }}
+            >
+              Edit
+            </button>
+          </div>
+        </section>
+      )}
+
+      {!editing && (
+        <section className="pj-card pj-preferences">
+
+          {screen !== 'booked' && (
+            <label className="pj-field">
+              Depart after (optional)
+              <input
+                type="time"
+                value={departureAfter}
+                disabled={loading}
+                onChange={event => {
+                  setDepartureAfter(event.target.value);
+                  setResult(null);
+                  setDirectPreview(null);
+                }}
+              />
+              <small>
+                Leave empty to search throughout the day.
+                Times are in IST.
+              </small>
+            </label>
+          )}
+
+          <details className="pj-profile-details" open={screen === 'choose' || screen === 'booked'}>
+            <summary>Your travel preferences</summary>
+
+            <p className="pj-muted">
+              {profile.mobility === 'STANDARD'
+                ? 'Standard mobility'
+                : profile.mobility === 'SLOW_WALKING'
+                  ? 'Reduced mobility'
+                  : 'Wheelchair'}
+              {' · '}
+              {profile.luggage.toLowerCase()} luggage
+              {' · '}
+              {profile.partySize} passenger(s)
+            </p>
+
+            <PassengerPreferences
+              profile={profile}
+              onChange={updatePreferences}
+              disabled={loading}
+            />
+          </details>
+
+          {screen === 'results' && (
+            <button
+              type="button"
+              className="pj-primary"
+              disabled={loading}
+              onClick={() => void runSearch(kind)}
+            >
+              Apply preferences and search
+            </button>
+          )}
+        </section>
+      )}
+
+      {!editing && screen === 'choose' && (
+        <>
+          <h2 className="pj-section-title">Find your journey</h2>
+
+          <button className="pj-choice" onClick={() => void runSearch('direct')}>
+            <TrainFront size={25} />
+            <span>
+              <strong>Direct trains</strong>
+              <small>Prefer a direct journey when available.</small>
+            </span>
+            <ChevronRight size={19} />
+          </button>
+
+          <button className="pj-choice" onClick={() => void runSearch('connections')}>
+            <Route size={25} />
+            <span>
+              <strong>Connecting trains</strong>
+              <small>Compare journeys with one interchange.</small>
+            </span>
+            <ChevronRight size={19} />
+          </button>
+
+          <button
+            className="pj-booked-choice"
+            onClick={() => {
+              setScreen('booked');
+              setSecondDate(date);
+              setError('');
+            }}
+          >
+            <ShieldCheck size={25} />
+            <span>
+              <strong>Already booked your trains?</strong>
+              <small>Enter both trains to monitor your connection.</small>
+              <span className="pj-booked-action">
+                Protect my journey <ArrowRight size={17} />
+              </span>
+            </span>
+          </button>
+
+          <div className="pj-demo">
+            <GuidedDemoButton />
+          </div>
+        </>
+      )}
+
+      {!editing && screen === 'results' && (
+        <>
+          <div className="pj-tabs" aria-label="Journey type">
+            <button
+              aria-pressed={kind === 'connections'}
+              disabled={loading}
+              onClick={() => void runSearch('connections')}
+            >
+              Connecting trains
+            </button>
+            <button
+              aria-pressed={kind === 'direct'}
+              disabled={loading}
+              onClick={() => void runSearch('direct')}
+            >
+              Direct trains
+            </button>
+          </div>
+
+          {loading && (
+            <div className="pj-loading" role="status">
+              <span className="pj-skeleton" />
+              <span className="pj-skeleton" />
+              <p>Checking railway services and transfer options…</p>
+            </div>
+          )}
+
+          {result && (
+            <>
+              <div className="pj-row">
+                <span className="pj-muted" role="status">
+                  {result.response.items.length} timetable results
+                </span>
+                <span className="pj-neutral">Scheduled</span>
+              </div>
+
+              {result.response.items.length === 0 && (
+                <section className="pj-card pj-empty">
+                  <TrainFront size={30} />
+                  <h2>No matching trains</h2>
+                  <p>
+                    We couldn't find a matching itinerary in our available
+                    timetable. Other railway services may exist.
+                  </p>
+                  <button
+                    className="pj-primary"
+                    onClick={() => void runSearch(
+                      kind === 'direct' ? 'connections' : 'direct',
+                    )}
+                  >
+                    {kind === 'direct'
+                      ? 'Check connecting trains'
+                      : 'Check direct trains'}
+                  </button>
+                  <button
+                    className="pj-link"
+                    onClick={() => {
+                      setEditing(true);
+                      setScreen('choose');
+                    }}
+                  >
+                    Modify search
+                  </button>
+                </section>
+              )}
+
+              {result.kind === 'connections' && directPreview && (
+                <section className="pj-card pj-direct-advice">
+                  <div className="pj-row">
+                    <strong>Direct option available</strong>
+                    <TrainFront size={20} />
+                  </div>
+                  <h2>
+                    {clock(directPreview.scheduled_departure)}
+                    {' → '}
+                    {clock(directPreview.scheduled_arrival)}
+                  </h2>
+                  <p>
+                    Train {directPreview.train_number} · No interchange
+                  </p>
+                  <small>
+                    Consider avoiding a connection if you have not
+                    booked your trains. Service operation is unverified.
+                  </small>
+                  <button
+                    className="pj-primary"
+                    onClick={() => void runSearch('direct')}
+                  >
+                    Compare direct trains <ArrowRight size={17} />
+                  </button>
+                </section>
+              )}
+
+              {result.kind === 'connections'
+                ? result.response.items.map(item => (
+                    <ConnectionCard
+                      key={item.legs.map(legKey).join('|')}
+                      item={item}
+                      names={names}
+                      onSelect={() => select(item)}
+                    />
+                  ))
+                : result.response.items.map(leg => (
+                    <DirectCard
+                      key={legKey(leg)}
+                      leg={leg}
+                      names={names}
+                    />
+                  ))
+              }
+
+              <p className="pj-notice">
+                <Info size={16} />
+                Scheduled timetable information. Live running,
+                operating dates, platforms and ticket availability
+                are not confirmed.
+              </p>
+            </>
+          )}
+        </>
+      )}
+
+      {screen === 'booked' && (
+        <>
+          <p className="pj-intro">
+            Enter both trains exactly as shown on your booked tickets.
+            We will verify their timetable and assess your connection.
+          </p>
+
+          <form className="pj-card pj-form" onSubmit={findBookedJourney}>
+            <h2>Train 1 — Inbound</h2>
+
+            <StationField
+              label="Boarding station"
+              value={from}
+              onChange={setFrom}
+              disabled={loading}
+            />
+
+            <label className="pj-field">
+              First train number
+              <input
+                value={firstTrain}
+                inputMode="numeric"
+                pattern="[0-9]{1,10}"
+                placeholder="Enter train number"
+                required
+                maxLength={10}
+                disabled={loading}
+                onChange={event => setFirstTrain(event.target.value)}
+              />
+            </label>
+
+            <label className="pj-field">
+              First train boarding date
+              <input
+                type="date"
+                value={date}
+                required
+                disabled={loading}
+                onChange={event => setDate(event.target.value)}
+              />
+            </label>
+
+            <div className="pj-form-divider">
+              <Footprints size={20} />
+              <span>Change trains at</span>
+            </div>
+
+            <StationField
+              label="Interchange station"
+              value={interchange}
+              onChange={setInterchange}
+              disabled={loading}
+            />
+
+            <h2>Train 2 — Connecting</h2>
+
+            <label className="pj-field">
+              Second train number
+              <input
+                value={secondTrain}
+                inputMode="numeric"
+                pattern="[0-9]{1,10}"
+                placeholder="Enter train number"
+                required
+                maxLength={10}
+                disabled={loading}
+                onChange={event => setSecondTrain(event.target.value)}
+              />
+            </label>
+
+            <label className="pj-field">
+              Second train boarding date
+              <input
+                type="date"
+                value={secondDate}
+                min={date}
+                required
+                disabled={loading}
+                onChange={event => setSecondDate(event.target.value)}
+              />
+            </label>
+
+            <StationField
+              label="Final destination"
+              value={to}
+              onChange={setTo}
+              disabled={loading}
+            />
+
+            <button className="pj-primary" type="submit" disabled={loading}>
+              {loading ? 'Verifying trains…' : 'Verify my connection'}
+              <ArrowRight size={18} />
+            </button>
+          </form>
+
+          {bookedResult && (
+            <>
+              <h2 className="pj-section-title">Your matched itinerary</h2>
+
+              {bookedResult.items.length === 0 && (
+                <div className="pj-card pj-empty">
+                  <h2>No exact match</h2>
+                  <p>
+                    Check the train numbers, boarding dates and station
+                    choices against your tickets. The service may also
+                    be missing from our timetable.
+                  </p>
+                </div>
+              )}
+
+              {bookedResult.items.map(item => (
+                <ConnectionCard
+                  key={item.legs.map(legKey).join('|')}
+                  item={item}
+                  names={names}
+                  onSelect={() => select(item)}
+                />
+              ))}
+            </>
+          )}
+        </>
+      )}
+
+      {error && (
+        <div className="pj-error" role="alert">
+          <strong>Unable to complete the request</strong>
+          <p>{error}</p>
+          {screen === 'results' && (
+            <button className="pj-link" onClick={() => void runSearch(kind)}>
+              Retry search
+            </button>
+          )}
+        </div>
+      )}
+    </main>
   );
 }

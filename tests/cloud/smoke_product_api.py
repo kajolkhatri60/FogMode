@@ -217,9 +217,33 @@ with httpx.Client(timeout=30) as client:
             "demo_otp" not in retrieved and "otp_hash" not in retrieved,
         )
 
+        call(
+            "POST",
+            booking_path + "/verify",
+            expected=403,
+            json={"otp": booking["demo_otp"]},
+        )
+
+        call(
+            "PATCH",
+            booking_path,
+            expected=403,
+            json={"status": "COMPLETED"},
+        )
+
+        operator_token = booking["operator_token"]
+
+        call(
+            "PATCH",
+            booking_path,
+            token=operator_token,
+            json={"status": "AT_PICKUP"},
+        )
+
         verified = call(
             "POST",
             booking_path + "/verify",
+            token=operator_token,
             json={"otp": booking["demo_otp"]},
         )
 
@@ -231,6 +255,7 @@ with httpx.Client(timeout=30) as client:
         completed = call(
             "PATCH",
             booking_path,
+            token=operator_token,
             json={"status": "COMPLETED"},
         )
 

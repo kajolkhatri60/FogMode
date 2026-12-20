@@ -23,6 +23,7 @@ from backend.services.replay_resolver import (
     JourneyDataUnavailableError,
     ReplayJourneyResolver,
 )
+from backend.services.timetable_resolver import resolve_timetable_journey
 
 
 def _effective_mode(evidences: tuple[RailwayEvidence, RailwayEvidence]) -> DataMode:
@@ -174,6 +175,9 @@ class CompositeJourneyResolver:
         if request.data_mode == DataMode.REPLAY:
             return self.replay_resolver(request, journey_id, now)
 
+        if request.data_mode == "TIMETABLE":
+            return resolve_timetable_journey(request, journey_id, now)
+
         if request.data_mode != DataMode.LIVE:
             raise JourneyDataUnavailableError("Unsupported journey data mode.")
 
@@ -202,7 +206,6 @@ class CompositeJourneyResolver:
             station_code=request.connection_station,
             stop_sequence=leg_out.from_stop_sequence,
         )
-
 
         unavailable = [
             ev

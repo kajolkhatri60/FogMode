@@ -114,6 +114,62 @@ class TimetableIndex:
                 previous = current
         return offsets
 
+    def resolve_run_leg(
+        self,
+        *,
+        train_number: str,
+        origin_start_date: date,
+        from_station: str,
+        to_station: str,
+        from_stop_sequence: int,
+        to_stop_sequence: int,
+    ) -> ScheduleLeg | None:
+        """Resolve an exact dated leg from indexed timetable evidence."""
+
+        train = self._trains.get(train_number)
+
+        if train is None:
+            return None
+
+        stops, offsets = train
+
+        positions = {
+            _number(stop.get("SEQ", "")): index for index, stop in enumerate(stops)
+        }
+
+        start = positions.get(from_stop_sequence)
+        end = positions.get(to_stop_sequence)
+
+        if start is None or end is None or start >= end:
+            return None
+
+        if (
+            stops[start].get("Station Code") != from_station
+            or stops[end].get("Station Code") != to_station
+        ):
+            return None
+
+        departure_offset = offsets.get((from_stop_sequence, "departure"))
+
+        if departure_offset is None:
+            return None
+
+        boarding_date = origin_start_date + timedelta(days=departure_offset)
+
+        leg = self._make_leg(
+            train_number,
+            stops,
+            offsets,
+            start,
+            end,
+            boarding_date,
+        )
+
+        if leg is None or leg.origin_start_date != origin_start_date:
+            return None
+
+        return leg
+
     def search(
         self,
         from_station: str,

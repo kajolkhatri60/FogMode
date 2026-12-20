@@ -9,6 +9,7 @@ from pathlib import Path
 from backend.models.decision import TimeRange
 from backend.models.passenger import PassengerProfile
 from backend.railway.timetable_index import IST, TimetableIndex
+from backend.services.booked_timetable import search_booked_timetable
 from backend.services.decision_bridge import _profile_transfer_bounds
 from backend.services.planner import plan_from_timetable
 from backend.services.replay_resolver import JourneyDataUnavailableError
@@ -103,6 +104,16 @@ def search_timetable(
     *,
     connections: bool,
 ) -> dict:
+    if connections and query.get("search_type") == "BOOKED":
+        if query.get("data_mode", "CACHED") != "CACHED":
+            raise ValueError("Booked lookup requires timetable data.")
+
+        return search_booked_timetable(
+            query,
+            get_timetable("CACHED"),
+            _profile(query),
+        )
+
     origin = query.get("from", "")
     destination = query.get("to", "")
 
@@ -122,7 +133,17 @@ def search_timetable(
 
     index = get_timetable(mode)
 
-    start = datetime.combine(boarding_date, time.min, IST)
+    departure_after = query.get("departure_after", "")
+
+    if departure_after:
+        if not re.fullmatch(r"[0-9]{2}:[0-9]{2}", departure_after):
+            raise ValueError("Invalid departure time.")
+
+        preferred_time = time.fromisoformat(departure_after)
+    else:
+        preferred_time = time.min
+
+    start = datetime.combine(boarding_date, preferred_time, IST)
 
     now = start if mode == "REPLAY" else datetime.now(IST)
 
@@ -133,9 +154,13 @@ def search_timetable(
 
         minimum, _, maximum, _ = _profile_transfer_bounds(profile)
 
-        transfer = TimeRange(
-            low_minutes=minimum / 60,
-            high_minutes=maximum / 60,
+        transfer = (
+            None
+            if profile.stairs_excluded
+            else TimeRange(
+                low_minutes=minimum / 60,
+                high_minutes=maximum / 60,
+            )
         )
 
         result = plan_from_timetable(

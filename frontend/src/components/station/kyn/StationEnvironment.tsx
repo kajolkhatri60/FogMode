@@ -157,10 +157,10 @@ export function StationEnvironment({ textures }: { textures: StationPbrSet }) {
         <planeGeometry args={[2800, 2800]} />
         <meshStandardMaterial color="#5e6556" roughness={1} />
       </mesh>
-      {/* REAL Esri World Imagery z18 Satellite Orthophoto of Kalyan Junction */}
+      {/* Illustrative station ground surface */}
       <mesh position={[SATELLITE_PLANE.x, -0.18, SATELLITE_PLANE.z]} rotation={[-Math.PI / 2, 0, SATELLITE_PLANE.rotY]} receiveShadow>
         <planeGeometry args={[SATELLITE_PLANE.widthM, SATELLITE_PLANE.heightM]} />
-        <meshStandardMaterial map={textures.satellite} roughness={0.98} metalness={0.0} color="#dfdcd2" />
+        <meshStandardMaterial  roughness={0.98} metalness={0.0} color="#dfdcd2" />
       </mesh>
       {/* Dark weathered asphalt Station Approach Road + Streetlights */}
       <group position={[0, -0.04, 81]}>

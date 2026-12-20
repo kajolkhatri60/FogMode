@@ -1,4 +1,5 @@
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -24,33 +25,23 @@ class JourneyLegInput(TrainRunIdentity):
     from_station: StationCode
     to_station: StationCode
 
-    from_stop_sequence: int | None = Field(
-        default=None, strict=True, ge=0
-    )
+    from_stop_sequence: int | None = Field(default=None, strict=True, ge=0)
 
-    to_stop_sequence: int | None = Field(
-        default=None, strict=True, ge=0
-    )
+    to_stop_sequence: int | None = Field(default=None, strict=True, ge=0)
 
-    coach: str | None = Field(
-        default=None, min_length=1, max_length=16
-    )
+    coach: str | None = Field(default=None, min_length=1, max_length=16)
 
     @model_validator(mode="after")
     def validate_leg(self):
         if self.from_station == self.to_station:
-            raise ValueError(
-                "Origin and destination stations must differ"
-            )
+            raise ValueError("Origin and destination stations must differ")
 
         if (
             self.from_stop_sequence is not None
             and self.to_stop_sequence is not None
             and self.from_stop_sequence >= self.to_stop_sequence
         ):
-            raise ValueError(
-                "Destination must follow origin in the train route"
-            )
+            raise ValueError("Destination must follow origin in the train route")
 
         return self
 
@@ -67,21 +58,17 @@ class CreateJourneyRequest(BaseModel):
 
     connection_station: StationCode
     passenger_profile: PassengerProfile
-    data_mode: DataMode = DataMode.LIVE
+    data_mode: DataMode | Literal["TIMETABLE"] = DataMode.LIVE
 
     @model_validator(mode="after")
     def validate_connection(self):
         inbound, outbound = self.legs
 
         if inbound.to_station != self.connection_station:
-            raise ValueError(
-                "Incoming train must end at the connection station"
-            )
+            raise ValueError("Incoming train must end at the connection station")
 
         if outbound.from_station != self.connection_station:
-            raise ValueError(
-                "Connecting train must start at the connection station"
-            )
+            raise ValueError("Connecting train must start at the connection station")
 
         if (
             inbound.train_number == outbound.train_number
@@ -92,8 +79,6 @@ class CreateJourneyRequest(BaseModel):
             )
 
         if self.data_mode == DataMode.CACHED:
-            raise ValueError(
-                "CACHED mode is determined by the backend"
-            )
+            raise ValueError("CACHED mode is determined by the backend")
 
         return self

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
-import { KYN_COACHES } from '../../../data/fogmodeData';
+import { KYN_COACHES } from '../../../data/stationModel';
 import { COACH_H_M, COACH_LEN_M, COACH_W_M, stationX } from './constants';
 import type { StationPbrSet } from './textures';
 

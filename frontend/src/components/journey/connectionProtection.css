@@ -1,0 +1,349 @@
+.cp-panel {
+  display: grid;
+  gap: 18px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #dfe4df;
+  border-radius: 20px;
+  color: #192a23;
+  scroll-margin-top: 90px;
+  min-width: 0;
+}
+
+.cp-header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.cp-header-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 13px;
+  background: #e5f0e8;
+  color: #145646;
+}
+
+.cp-header h2 {
+  font-size: 20px;
+  line-height: 1.2;
+  margin: 0 0 5px;
+  letter-spacing: -.5px;
+}
+
+.cp-mode {
+  color: #68766d;
+  font-size: 12px;
+}
+
+.cp-recovery {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  background: #f5f7f4;
+  border-radius: 14px;
+  border: 1px solid #e5eae4;
+}
+
+.cp-recovery-heading {
+  display: grid;
+  gap: 4px;
+}
+
+.cp-recovery-heading strong {
+  font-size: 13px;
+}
+
+.cp-recovery-heading small {
+  font-size: 11px;
+  color: #758279;
+}
+
+.cp-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.cp-outlook {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  min-height: 76px;
+  border-radius: 12px;
+  padding: 12px 8px;
+  align-content: center;
+  text-align: center;
+}
+
+.cp-outlook small {
+  font-size: 11px;
+}
+
+.cp-outlook strong {
+  font-size: 19px;
+  letter-spacing: -.6px;
+}
+
+.cp-green {
+  background: #e4f1e8;
+  color: #175d3b;
+}
+
+.cp-amber {
+  background: #fff0d7;
+  color: #875e1c;
+}
+
+.cp-red {
+  background: #fbe8e5;
+  color: #a43930;
+}
+
+.cp-neutral {
+  background: #edf0ee;
+  color: #5d6962;
+}
+
+.cp-switch {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px;
+  border-radius: 11px;
+  color: #145646;
+  background: #e6f0e9;
+}
+
+.cp-switch > div {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+}
+
+.cp-switch strong {
+  font-size: 16px;
+}
+
+.cp-switch small {
+  font-size: 11px;
+}
+
+.cp-current,
+.cp-empty {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-radius: 13px;
+  padding: 14px;
+}
+
+.cp-empty {
+  background: #f0f4ef;
+  color: #145646;
+}
+
+.cp-current > div,
+.cp-empty > div {
+  display: grid;
+  gap: 5px;
+}
+
+.cp-current strong,
+.cp-empty strong {
+  font-size: 18px;
+}
+
+.cp-current small,
+.cp-empty small {
+  font-size: 12px;
+}
+
+.cp-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cp-history-heading h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.cp-history-heading span {
+  color: #718077;
+  font-size: 11px;
+}
+
+.cp-history-toggle {
+  background: #eff4ef;
+  border: 0;
+  padding: 10px;
+  border-radius: 8px;
+  color: #145646;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cp-timeline {
+  display: grid;
+  list-style: none;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+}
+
+.cp-event {
+  display: grid;
+  grid-template-columns: 39px minmax(0, 1fr);
+  gap: 12px;
+  position: relative;
+}
+
+.cp-event:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 19px;
+  width: 2px;
+  top: 39px;
+  bottom: -20px;
+  background: #dbe5de;
+}
+
+.cp-event-icon {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  z-index: 1;
+}
+
+.cp-event-body {
+  display: grid;
+  align-items: start;
+  justify-items: start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.cp-event-body time {
+  color: #768279;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-event-title {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.cp-event-body p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #64736a;
+  margin: 0;
+}
+
+.cp-badge {
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 650;
+  padding: 5px 9px;
+}
+
+.cp-details {
+  width: 100%;
+}
+
+.cp-details summary {
+  color: #145646;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cp-details ul {
+  font-size: 12px;
+  line-height: 1.6;
+  padding-left: 17px;
+  color: #59665e;
+  background: #f5f7f4;
+  border-radius: 8px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.cp-notifications {
+  border-top: 1px solid #e2e7e1;
+  padding-top: 13px;
+}
+
+.cp-notifications summary {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  cursor: pointer;
+  color: #526259;
+  list-style: none;
+}
+
+.cp-notifications summary > span {
+  display: grid;
+  gap: 3px;
+}
+
+.cp-notifications summary strong {
+  font-size: 13px;
+  color: #192a23;
+}
+
+.cp-notifications summary small {
+  font-size: 11px;
+}
+
+.cp-notifications summary::after {
+  content: '+';
+  margin-left: auto;
+  font-size: 19px;
+}
+
+.cp-notifications[open] summary::after {
+  content: '−';
+}
+
+.cp-notification-body {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  font-size: 12px;
+  margin-top: 10px;
+  background: #f5f7f4;
+  border-radius: 10px;
+}
+
+.cp-footer {
+  color: #808b83;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+@media (max-width: 360px) {
+  .cp-panel {
+    padding: 12px;
+  }
+
+  .cp-outlook strong {
+    font-size: 16px;
+  }
+
+  .cp-header h2 {
+    font-size: 18px;
+  }
+}

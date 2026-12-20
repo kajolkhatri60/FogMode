@@ -24,6 +24,55 @@ ACTIONABLE_RISKS = {
 
 ALERT_RETENTION_SECONDS = 7 * 24 * 60 * 60
 
+VERIFICATION_COOLDOWN_SECONDS = 15 * 60
+
+UNRELIABLE_EVIDENCE_CODES = {
+    "STALE_DATA",
+    "FRESHNESS_UNKNOWN",
+    "PROVENANCE_UNKNOWN",
+    "LIVE_EVIDENCE_UNVERIFIED",
+    "SCHEDULE_ONLY",
+    "SERVICE_DAYS_UNVERIFIED",
+    "PLATFORM_UNKNOWN",
+    "TIMING_UNKNOWN",
+    "TRANSFER_UNKNOWN",
+}
+
+
+def needs_verification_warning(
+    journey: JourneyResponse,
+    now: datetime,
+) -> bool:
+    """Warn when uncertainty becomes relevant to an imminent transfer."""
+
+    assessment = journey.assessment
+
+    unreliable = assessment.risk_level == RiskLevel.UNKNOWN or any(
+        reason.code in UNRELIABLE_EVIDENCE_CODES for reason in assessment.reasons
+    )
+
+    if not unreliable:
+        return False
+
+    # Replay runs on its own simulated railway clock.
+    evaluation_now = (
+        assessment.evaluated_at if journey.data_mode.value == "REPLAY" else now
+    )
+
+    departure = assessment.outbound_departure or journey.legs[1].scheduled_departure
+
+    remaining_seconds = (departure - evaluation_now).total_seconds()
+
+    # Give passengers requiring longer transfers earlier notice.
+    transfer_seconds = assessment.transfer.max_seconds or 0
+
+    warning_window = min(
+        90 * 60,
+        max(30 * 60, transfer_seconds + 15 * 60),
+    )
+
+    return -900 <= remaining_seconds <= warning_window
+
 
 def reported_platform_changed(
     previous: JourneyResponse,
@@ -94,7 +143,21 @@ class PersistentMonitorAlerts:
             latest is None or latest.risk_level != current or current != old_risk
         )
 
-        if not risk_alert and not platform_changed:
+        verification_alert = needs_verification_warning(
+            updated,
+            now,
+        )
+
+        if (
+            verification_alert
+            and latest is not None
+            and latest.type == "EVIDENCE_VERIFICATION"
+            and (now - latest.created_at).total_seconds()
+            < VERIFICATION_COOLDOWN_SECONDS
+        ):
+            verification_alert = False
+
+        if not risk_alert and not platform_changed and not verification_alert:
             return updated
 
         alert_id = build_alert_key(
@@ -107,6 +170,12 @@ class PersistentMonitorAlerts:
                 "A newly reported platform differs from the "
                 "previous update. Verify station announcements "
                 "and review your transfer route."
+            )
+        elif verification_alert and not risk_alert:
+            message = (
+                "Your connection is approaching, but current railway "
+                "or transfer information cannot be confirmed. "
+                "Verify station announcements and prepare an alternative."
             )
         elif current == RiskLevel.LIKELY_INFEASIBLE:
             message = (
@@ -122,7 +191,13 @@ class PersistentMonitorAlerts:
         alert = AlertSummary(
             alert_id=alert_id,
             assessment_id=updated.assessment.assessment_id,
-            type=("PLATFORM_CHANGE" if platform_changed else "RISK_ESCALATION"),
+            type=(
+                "PLATFORM_CHANGE"
+                if platform_changed
+                else "RISK_ESCALATION"
+                if risk_alert
+                else "EVIDENCE_VERIFICATION"
+            ),
             risk_level=current,
             message=message,
             created_at=now,

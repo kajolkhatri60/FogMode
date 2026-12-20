@@ -464,13 +464,13 @@
 }
 
 /* Mobile Responsive */
-@media (max-width: 1100px) {
+@media all {
   .fm-page { padding: 22px 26px 40px; }
   .fm-split-main { grid-template-columns: 1fr; }
   .fm-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 760px) {
+@media all {
   .fm-page { padding: 18px 16px 36px; }
   .fm-grid-2, .fm-grid-3 { grid-template-columns: 1fr; }
   .fm-card { padding: 16px; }
@@ -478,7 +478,7 @@
   .station-3d-legend { font-size: 10.5px; }
 }
 
-@media (max-width: 480px) {
+@media all {
   .fm-grid-4 { grid-template-columns: 1fr 1fr; gap: 10px; }
   .fm-kpi__val { font-size: 20px; }
 }

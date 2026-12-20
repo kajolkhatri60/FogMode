@@ -219,35 +219,87 @@ def test_porter_api_lifecycle(system):
 
     assert status == 201
     assert booking["simulation"] is True
+    assert booking["tracking_stage"] == "APPROACHING"
 
+    token = booking["operator_token"]
+    otp = booking["demo_otp"]
     booking_path = f"{path}/{booking['booking_id']}"
+    verify_path = f"{booking_path}/verify"
 
+    # Another passenger cannot access the booking.
+    status, _ = call(service, "GET", booking_path, token="B" * 43)
+    assert status == 404
+
+    # Passenger cannot verify pickup.
+    status, _ = call(service, "POST", verify_path, {"otp": otp})
+    assert status == 403
+
+    # Passenger cannot complete assistance.
+    status, _ = call(service, "PATCH", booking_path, {"status": "COMPLETED"})
+    assert status == 403
+
+    # Porter cannot access the passenger's private journey.
     status, _ = call(
         service,
         "GET",
-        booking_path,
-        token="B" * 43,
+        f"/v1/journeys/{journey.journey_id}",
+        token=token,
     )
+    assert status == 403
 
-    assert status == 404
+    # Porter retrieval does not expose the passenger PIN.
+    status, retrieved = call(service, "GET", booking_path, token=token)
+    assert status == 200
+    assert "demo_otp" not in retrieved
+    assert "operator_token" not in retrieved
+    assert "operator_hash" not in retrieved
 
+    # Cannot verify pickup before arrival.
+    status, _ = call(service, "POST", verify_path, {"otp": otp}, token=token)
+    assert status == 409
+
+    # Porter arrives at pickup.
+    status, arrived = call(
+        service,
+        "PATCH",
+        booking_path,
+        {"status": "AT_PICKUP"},
+        token=token,
+    )
+    assert status == 200
+    assert arrived["tracking_stage"] == "AT_PICKUP"
+
+    # Passenger can see the updated persisted status.
+    status, passenger_view = call(service, "GET", booking_path)
+    assert status == 200
+    assert passenger_view["tracking_stage"] == "AT_PICKUP"
+
+    # Only porter verifies the passenger PIN.
     status, verified = call(
         service,
         "POST",
-        f"{booking_path}/verify",
-        {"otp": booking["demo_otp"]},
+        verify_path,
+        {"otp": otp},
+        token=token,
     )
-
     assert status == 200
     assert verified["status"] == "IN_PROGRESS"
-    assert "demo_otp" not in verified
 
+    # Only porter can complete assistance.
     status, completed = call(
         service,
         "PATCH",
         booking_path,
         {"status": "COMPLETED"},
+        token=token,
     )
-
     assert status == 200
     assert completed["status"] == "COMPLETED"
+
+    # Completion and demo receipt are visible to passenger.
+    status, receipt = call(service, "GET", booking_path)
+    assert status == 200
+    assert receipt["status"] == "COMPLETED"
+    assert receipt["completed_at"] is not None
+    assert receipt["demo_charge_paise"] == 15000
+    assert receipt["payment_collected"] is False

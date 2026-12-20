@@ -130,11 +130,22 @@ class JourneyService:
         if journey.journey_id != journey_id:
             raise ValueError("Resolver returned an invalid journey ID.")
 
+        monitor_due = now_epoch + 60
+        monitor_until = now_epoch + 7200
+
+        if request.data_mode == "TIMETABLE":
+            if journey.next_evaluation_at is None:
+                raise ValueError("Timetable journey requires evaluation time.")
+
+            monitor_due = int(journey.next_evaluation_at.timestamp())
+
+            monitor_until = int(journey.legs[1].scheduled_departure.timestamp()) + 1800
+
         created = self.repository.create(
             journey,
             owner_token,
-            monitor_due_at=now_epoch + 60,
-            monitor_until_epoch=now_epoch + 7200,
+            monitor_due_at=monitor_due,
+            monitor_until_epoch=monitor_until,
             now_epoch=now_epoch,
             request_hash=request_hash,
         )

@@ -29,6 +29,7 @@ class RescueRecommendation:
     summary: str
     caveat: str
     train_number: str | None = None
+    selectable: bool = False
 
 
 @dataclass(frozen=True)
@@ -43,6 +44,14 @@ class RescuePlanResult:
     options: list[RescueRecommendation]
     journey_version: int
     data_mode: DataMode
+
+
+def timetable_tracking(journey: JourneyResponse) -> bool:
+    return journey.data_mode == DataMode.CACHED and all(
+        leg.interchange_snapshot is not None
+        and leg.interchange_snapshot.source == "TIMETABLE"
+        for leg in journey.legs
+    )
 
 
 def alternative_option_id(
@@ -198,6 +207,23 @@ def build_rescue_plan(
                 ),
                 kind="ALTERNATE_TRAIN",
                 feasible=(replay and alt_buffer_sec is not None and alt_buffer_sec > 0),
+                selectable=(
+                    journey.status.value == "ACTIVE"
+                    and (
+                        (replay and alt_buffer_sec is not None and alt_buffer_sec > 0)
+                        or (
+                            timetable_tracking(journey)
+                            and now
+                            < dep_at
+                            <= min(
+                                now + timedelta(days=7),
+                                journey.created_at + timedelta(days=7),
+                            )
+                            and dep_at > journey.legs[0].scheduled_arrival
+                            and (alt_buffer_sec is None or alt_buffer_sec > 0)
+                        )
+                    )
+                ),
                 buffer_seconds=alt_buffer_sec,
                 departure_station=orig,
                 arrival_station=dest,
@@ -216,8 +242,9 @@ def build_rescue_plan(
 
     options.sort(
         key=lambda option: (
-            not option.feasible,
+            not option.selectable,
             option.kind != "ALTERNATE_TRAIN",
+            option.arrival_at or evaluation_now,
             option.departure_at or evaluation_now,
         )
     )

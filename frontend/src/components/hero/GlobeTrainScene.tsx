@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, Html, Lightformer, Line, OrbitControls } from '@react-three/drei';
+import { Environment, Lightformer, Line, OrbitControls } from '@react-three/drei';
 import { Component, ReactNode, Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import './GlobeTrainScene.css';
@@ -129,7 +129,39 @@ function AtmosphereGlow() {
 }
 
 function HubNodeMarker({ node, position, globeRef }: { node: HubNode; position: THREE.Vector3; globeRef: React.RefObject<THREE.Group | null>; }) {
-  const labelRef = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<THREE.SpriteMaterial>(null);
+
+  const labelTexture = useMemo(() => {
+    if (!node.label) return null;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 384;
+    canvas.height = 128;
+
+    const ctx = canvas.getContext('2d')!;
+
+    ctx.font = '700 56px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    ctx.lineWidth = 10;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(node.label, 192, 64);
+
+    ctx.fillStyle = '#16232d';
+    ctx.fillText(node.label, 192, 64);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+
+    return texture;
+  }, [node.label]);
+
+  useEffect(
+    () => () => labelTexture?.dispose(),
+    [labelTexture],
+  );
   const worldPos = useMemo(() => new THREE.Vector3(), []);
   const globeCenter = useMemo(() => new THREE.Vector3(), []);
   const normal = useMemo(() => new THREE.Vector3(), []);
@@ -142,7 +174,7 @@ function HubNodeMarker({ node, position, globeRef }: { node: HubNode; position: 
     worldPos.copy(position).applyMatrix4(globeRef.current.matrixWorld);
     normal.copy(worldPos).sub(globeCenter).normalize();
     toCam.copy(camera.position).sub(worldPos).normalize();
-    labelRef.current.style.opacity = THREE.MathUtils.smoothstep(normal.dot(toCam), 0.1, 0.42).toFixed(2);
+    labelRef.current.opacity = THREE.MathUtils.smoothstep(normal.dot(toCam), 0.1, 0.42);
   });
 
   const isPrimary = Boolean(node.label);
@@ -156,10 +188,20 @@ function HubNodeMarker({ node, position, globeRef }: { node: HubNode; position: 
         <sphereGeometry args={[isPrimary ? 0.12 : 0.068, 16, 16]} />
         <meshBasicMaterial color={isPrimary ? '#6091d8' : '#8eaad0'} transparent opacity={isPrimary ? 0.26 : 0.16} depthWrite={false} />
       </mesh>
-      {node.label && (
-        <Html position={node.labelOffset ?? [0, 0.14, 0]} center zIndexRange={[5, 0]}>
-          <div ref={labelRef} className="globe-node-label">{node.label}</div>
-        </Html>
+      {labelTexture && (
+        <sprite
+          position={node.labelOffset ?? [0, 0.14, 0]}
+          scale={[0.48, 0.16, 1]}
+          renderOrder={10}
+        >
+          <spriteMaterial
+            ref={labelRef}
+            map={labelTexture}
+            transparent
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </sprite>
       )}
     </group>
   );
