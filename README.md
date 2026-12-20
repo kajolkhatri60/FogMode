@@ -241,13 +241,11 @@ See [API contract](docs/API_CONTRACT.md), [architecture](docs/ARCHITECTURE.md), 
 
 **Team Mirai Devs** · AWS Winter Hacks 2026
 
-| Member | Contributions |
-| --- | --- |
-| Kajol Kahtri | Shared ownership of product planning, passenger experience, and journey workflow implementation. |
-| Janvi Matani | Shared ownership of product planning, passenger experience, and journey workflow implementation. |
-| Sakshi Pandey | Shared ownership of product planning, passenger experience, and journey workflow implementation. |
-
-> Contribution areas are distributed evenly across the team for this project summary.
+| Team member | Role | Key contributions |
+| --- | --- | --- |
+| Kajol Khatri | Full-Stack Development & System Integration | Built the personalized journey planner and active monitoring dashboard; integrated dynamic Plan B switching and guided simulation; connected frontend and backend flows and supported production deployment. |
+| Janvi Matani | AWS Cloud Architecture & Backend Engineering | Designed the serverless architecture and backend workflows using Lambda, API Gateway, DynamoDB, and EventBridge; worked on railway data integration and secure cloud infrastructure. |
+| Sakshi Pandey | Decision Intelligence & Passenger Experience | Worked on connection-risk assessment and personalized transfer estimates; contributed alternative train recommendations, accessibility features, porter assistance, and scenario testing. |
 
 **Demo video:** [Watch the FogMode demo on YouTube](https://youtu.be/vgPbdOJRe8Q).
 
