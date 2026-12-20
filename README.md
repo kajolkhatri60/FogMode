@@ -1,13 +1,10 @@
-# FogMode
-
 <p align="center">
-  <strong>Know before you miss your connection.</strong><br />
-  Connection protection for Indian Railways journeys · Team Mirai Devs · AWS Winter Hacks 2026
+  <img src="docs/diagrams/readme-hero.svg" alt="FogMode — Know before you miss your connection. Indian Railways · Team Mirai Devs · AWS Winter Hacks 2026" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://fogmode-onx1rb.amplify.app/">Try FogMode</a> ·
-  <a href="https://youtu.be/vgPbdOJRe8Q">Watch the demo</a> ·
+  <a href="https://fogmode-onx1rb.amplify.app/"><strong>Open the live app</strong></a> &nbsp;·&nbsp;
+  <a href="https://youtu.be/vgPbdOJRe8Q"><strong>Watch the demo</strong></a> &nbsp;·&nbsp;
   <a href="#product-walkthrough">Product walkthrough</a> ·
   <a href="#system-architecture">System architecture</a>
 </p>

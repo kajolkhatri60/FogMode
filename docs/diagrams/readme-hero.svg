@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="260" viewBox="0 0 1200 260" role="img" aria-labelledby="title desc">
+  <title id="title">FogMode — Know before you miss your connection</title>
+  <desc id="desc">FogMode connection protection for Indian Railways, by Team Mirai Devs for AWS Winter Hacks 2026.</desc>
+  <defs>
+    <linearGradient id="forest" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b3027"/><stop offset="1" stop-color="#17614c"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dff1e8"/><stop offset="1" stop-color="#8fc4aa"/></linearGradient>
+    <style>
+      .brand{font:700 58px Arial,sans-serif;letter-spacing:1px;fill:#fff}.tag{font:400 27px Arial,sans-serif;fill:#d9eee4}.meta{font:600 15px Arial,sans-serif;letter-spacing:1.2px;fill:#a9d4bd}.rail{fill:none;stroke:#8fc4aa;stroke-width:3;opacity:.36}.train{fill:#f8fbf8}.window{fill:#174c3b}.wheel{fill:#0c3429;stroke:#a8d3bc;stroke-width:3}
+    </style>
+  </defs>
+  <rect width="1200" height="260" rx="24" fill="url(#forest)"/>
+  <path class="rail" d="M760 260C825 193 914 182 1020 212s127 27 180-15M786 260c65-67 154-78 260-48s127 27 180-15"/>
+  <g transform="translate(860 90) rotate(9 120 65)">
+    <path class="train" d="M17 28Q17 12 36 12h196q25 0 38 22l25 42v28H17z"/>
+    <path class="window" d="M44 27h70v42H44zm84 0h69v42h-69zm83 3q13 2 20 14l14 25h-34z"/>
+    <path d="M17 82h278v18H17z" fill="#a9d7bd"/>
+    <circle class="wheel" cx="72" cy="104" r="15"/><circle class="wheel" cx="238" cy="104" r="15"/>
+  </g>
+  <circle cx="102" cy="130" r="43" fill="#dcefe5" opacity=".12"/>
+  <path d="M76 143V116q0-7 8-7h34q8 0 8 7v27M70 143h62M84 109l7-10h20l7 10M91 130h20" fill="none" stroke="#c5e6d3" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="brand" x="168" y="112">FogMode</text>
+  <text class="tag" x="171" y="154">Know before you miss your connection.</text>
+  <text class="meta" x="172" y="198">INDIAN RAILWAYS  ·  TEAM MIRAI DEVS  ·  AWS WINTER HACKS 2026</text>
+</svg>
