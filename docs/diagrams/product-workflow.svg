@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="270" viewBox="0 0 1200 270" role="img" aria-labelledby="title desc">
+  <title id="title">FogMode product workflow</title>
+  <desc id="desc">Plan a journey, resolve evidence, assess connection risk, monitor changes, and offer recovery options.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#527566"/></marker>
+    <style>
+      .bg{fill:#f6f8f5}.card{fill:#fff;stroke:#2e6b50;stroke-width:2}.num{fill:#2e6b50}.title{font:600 19px Arial,sans-serif;fill:#163a2b}.copy{font:15px Arial,sans-serif;fill:#40564b}.n{font:700 15px Arial,sans-serif;fill:#fff}.arrow{stroke:#527566;stroke-width:2.4;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect class="bg" width="1200" height="270" rx="18"/>
+  <g transform="translate(28 58)"><rect class="card" width="200" height="150" rx="16"/><circle class="num" cx="28" cy="28" r="15"/><text class="n" x="28" y="33" text-anchor="middle">1</text><text class="title" x="22" y="70">Plan</text><text class="copy" x="22" y="98"><tspan x="22">Dated legs and</tspan><tspan x="22" dy="21">passenger preferences</tspan></text></g>
+  <path class="arrow" d="M236 133H264"/>
+  <g transform="translate(274 58)"><rect class="card" width="200" height="150" rx="16"/><circle class="num" cx="28" cy="28" r="15"/><text class="n" x="28" y="33" text-anchor="middle">2</text><text class="title" x="22" y="70">Resolve evidence</text><text class="copy" x="22" y="98"><tspan x="22">Timetable, cache,</tspan><tspan x="22" dy="21">live or replay mode</tspan></text></g>
+  <path class="arrow" d="M482 133H510"/>
+  <g transform="translate(520 58)"><rect class="card" width="200" height="150" rx="16"/><circle class="num" cx="28" cy="28" r="15"/><text class="n" x="28" y="33" text-anchor="middle">3</text><text class="title" x="22" y="70">Assess risk</text><text class="copy" x="22" y="98"><tspan x="22">Transfer range, buffer,</tspan><tspan x="22" dy="21">freshness and reasons</tspan></text></g>
+  <path class="arrow" d="M728 133H756"/>
+  <g transform="translate(766 58)"><rect class="card" width="200" height="150" rx="16"/><circle class="num" cx="28" cy="28" r="15"/><text class="n" x="28" y="33" text-anchor="middle">4</text><text class="title" x="22" y="70">Monitor</text><text class="copy" x="22" y="98"><tspan x="22">Evaluate due journeys;</tspan><tspan x="22" dy="21">surface material changes</tspan></text></g>
+  <path class="arrow" d="M974 133H1002"/>
+  <g transform="translate(1012 58)"><rect class="card" width="160" height="150" rx="16"/><circle class="num" cx="28" cy="28" r="15"/><text class="n" x="28" y="33" text-anchor="middle">5</text><text class="title" x="22" y="70">Recover</text><text class="copy" x="22" y="98"><tspan x="22">Route, assistance</tspan><tspan x="22" dy="21">or Plan B</tspan></text></g>
+</svg>
