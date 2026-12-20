@@ -52,35 +52,37 @@ AWS hosts the web experience and runs the backend journey and monitoring workflo
 
 The deployed app includes a 3D train hero, connection planning, passenger preferences, journey monitoring, replay scenarios, station routing, simulated porter assistance, recovery options, shared journey access, and an offline last-known view.
 
-| Home hero | Home capability cards |
-| --- | --- |
-| <img src="docs/screenshots/home-hero.png" width="260" alt="FogMode home page with 3D train visualization"> | <img src="docs/screenshots/home-feature-cards.png" width="260" alt="FogMode cards for connection risk, station navigation, and Plan B"> |
-| 3D train hero and product entry points. | Risk prediction, 3D station exploration, and Plan B. |
-
-| Journey search | Navigation menu |
-| --- | --- |
-| <img src="docs/screenshots/journey-search.png" width="260" alt="Journey search with supported station suggestions and travel date"> | <img src="docs/screenshots/navigation-menu.png" width="260" alt="FogMode navigation menu showing journey and recovery sections"> |
-| Search supported stations and choose a travel date. | Main product areas from the mobile navigation. |
-
-| Active journey timeline | Active journey support |
-| --- | --- |
-| <img src="docs/screenshots/active-journey-timeline.png" width="260" alt="Active journey timeline with inbound and connecting train details"> | <img src="docs/screenshots/active-journey-assistance.png" width="260" alt="Connection protection status, assistance options, and notification history"> |
-| Two train legs, interchange, transfer estimate, and deadline. | Monitoring status, assistance entry points, and recorded updates. |
-
-| Connection risk assessment | My Journeys |
-| --- | --- |
-| <img src="docs/screenshots/connection-risk-caution.png" width="260" alt="Caution assessment showing limited timetable information, transfer range, and estimated spare time"> | <img src="docs/screenshots/my-journeys.png" width="260" alt="My Journeys list with active journey, risk, and transfer buffer"> |
-| Caution state with timetable-only evidence, transfer range, and estimated spare time. Live operation and platforms are unconfirmed. | Journey list with status, connection risk, and transfer buffer. |
-
-| Station navigation | Rescue and Plan B |
-| --- | --- |
-| <img src="docs/screenshots/station-navigation.png" width="260" alt="Illustrative 3D KYN station route with step guidance"> | <img src="docs/screenshots/rescue-plan-b.png" width="260" alt="Alternative train options with estimated spare transfer time"> |
-| Guided route in the illustrative KYN station model. | Candidate recovery trains with operation and ticket caveats. |
-
-| Porter assistance | Shared journey |
-| --- | --- |
-| <img src="docs/screenshots/porter-assistance.png" width="260" alt="Porter assistance screen showing unknown platforms and assistance limitations"> | <img src="docs/screenshots/shared-journey.png" width="260" alt="Read-only family journey sharing with expiry and revoke controls"> |
-| Assistance is simulated; real porter booking is unavailable. | Expiring, revocable read-only journey access. |
+<table>
+  <thead>
+    <tr><th align="center">Product screen</th><th align="center">Product screen</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="50%"><strong>Home hero</strong><br><img src="docs/screenshots/home-hero.png" width="220" alt="FogMode home page with 3D train visualization"><br><sub>3D train hero and journey entry points.</sub></td>
+      <td align="center" valign="top" width="50%"><strong>Home capability cards</strong><br><img src="docs/screenshots/home-feature-cards.png" width="220" alt="FogMode cards for connection risk, station navigation, and Plan B"><br><sub>Risk prediction, station exploration, and recovery.</sub></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top"><strong>Journey search</strong><br><img src="docs/screenshots/journey-search.png" width="220" alt="Journey search with supported station suggestions and travel date"><br><sub>Search supported stations and choose a travel date.</sub></td>
+      <td align="center" valign="top"><strong>Navigation menu</strong><br><img src="docs/screenshots/navigation-menu.png" width="220" alt="FogMode navigation menu showing journey and recovery sections"><br><sub>Main product areas from the mobile navigation.</sub></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top"><strong>Active journey timeline</strong><br><img src="docs/screenshots/active-journey-timeline.png" width="220" alt="Active journey timeline with inbound and connecting train details"><br><sub>Two train legs, interchange, transfer estimate, and deadline.</sub></td>
+      <td align="center" valign="top"><strong>Active journey support</strong><br><img src="docs/screenshots/active-journey-assistance.png" width="220" alt="Connection protection status, assistance options, and notification history"><br><sub>Monitoring status, assistance entry points, and updates.</sub></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top"><strong>Connection risk</strong><br><img src="docs/screenshots/connection-risk-caution.png" width="220" alt="Caution assessment showing limited timetable information, transfer range, and estimated spare time"><br><sub>Caution with timetable-only evidence; live operation and platforms are unconfirmed.</sub></td>
+      <td align="center" valign="top"><strong>My Journeys</strong><br><img src="docs/screenshots/my-journeys.png" width="220" alt="My Journeys list with active journey, risk, and transfer buffer"><br><sub>Journey status, connection risk, and transfer buffer.</sub></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top"><strong>Station navigation</strong><br><img src="docs/screenshots/station-navigation.png" width="220" alt="Illustrative 3D KYN station route with step guidance"><br><sub>Guided route in the illustrative KYN station model.</sub></td>
+      <td align="center" valign="top"><strong>Rescue and Plan B</strong><br><img src="docs/screenshots/rescue-plan-b.png" width="220" alt="Alternative train options with estimated spare transfer time"><br><sub>Candidate recovery trains with operation and ticket caveats.</sub></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top"><strong>Porter assistance</strong><br><img src="docs/screenshots/porter-assistance.png" width="220" alt="Porter assistance screen showing unknown platforms and assistance limitations"><br><sub>Assistance is simulated; real porter booking is unavailable.</sub></td>
+      <td align="center" valign="top"><strong>Shared journey</strong><br><img src="docs/screenshots/shared-journey.png" width="220" alt="Read-only family journey sharing with expiry and revoke controls"><br><sub>Expiring, revocable read-only journey access.</sub></td>
+    </tr>
+  </tbody>
+</table>
 
 Guided replay uses synthetic railway observations. Station routes are illustrative and not physically validated.
 
